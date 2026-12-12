@@ -2,8 +2,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const context={currentProfile:{role:'encargado',status:'activo'},currentUser:{id:'worker'},workflowProjectIds:new Set([1])};
+const context={currentProfile:{role:'encargado',status:'activo'},currentUser:{id:'worker'}};
 vm.createContext(context);
+vm.runInContext('var workflowProjectIds=new Set([1]);',context);
 vm.runInContext(fs.readFileSync('js/permissions.js','utf8'),context);
 const can=()=>vm.runInContext('canCreateOrder()',context);
 assert.equal(can(),false);

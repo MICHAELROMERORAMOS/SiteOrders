@@ -3,22 +3,37 @@
 const SO_THEMES=Object.freeze({orange:'Smart Effects Orange',ocean:'Ocean Blue',forest:'Forest Green',violet:'Violet',slate:'Slate'});
 const SO_DOC_PAGE_SIZE=25;
 let soDocOffset=0,soDocRequest=0;
-function soThemeKey(){return 'siteorders:theme:'+currentUser?.id;}
 function applySavedAppearance(){
-  let theme='orange';
-  try{theme=localStorage.getItem(soThemeKey())||'orange';}catch{}
+  const theme=currentProfile?.document_theme||'orange';
   document.documentElement.dataset.soTheme=Object.hasOwn(SO_THEMES,theme)?theme:'orange';
 }
 function openMyAppearance(){
   if(!currentUser)return;
   const theme=document.documentElement.dataset.soTheme||'orange';
-  openWorkflowDialog('My Appearance','<p style="margin-bottom:12px">Choose your preferred accent color. Your choice is saved in this browser.</p><label class="form-label" for="so-theme">Theme</label><select class="form-input" id="so-theme">'+Object.entries(SO_THEMES).map(([v,n])=>'<option value="'+v+'" '+(v===theme?'selected':'')+'>'+n+'</option>').join('')+'</select>','<button class="btn btn-primary" onclick="saveMyAppearance()">Save theme</button>');
+  openWorkflowDialog('My Profile','<p style="margin-bottom:12px">Your personal identifier is used on documents you issue. Your theme is stored in your profile and follows you across devices.</p><label class="form-label" for="so-initials">Document identifier (2–6 letters or digits)</label><input class="form-input" id="so-initials" maxlength="6" autocomplete="off" value="'+wfEscape(currentProfile?.document_initials||'')+'"><label class="form-label" for="so-theme" style="margin-top:12px">Theme</label><select class="form-input" id="so-theme">'+Object.entries(SO_THEMES).map(([v,n])=>'<option value="'+v+'" '+(v===theme?'selected':'')+'>'+n+'</option>').join('')+'</select><div id="so-profile-status" aria-live="polite" style="margin-top:10px"></div>','<button class="btn btn-primary" id="so-save-profile" onclick="saveMyAppearance()">Save profile</button>');
 }
-function saveMyAppearance(){
+async function saveMyAppearance(){
   const theme=document.getElementById('so-theme')?.value;
+  const initials=(document.getElementById('so-initials')?.value||'').trim().toUpperCase();
+  const status=document.getElementById('so-profile-status'),button=document.getElementById('so-save-profile');
   if(!Object.hasOwn(SO_THEMES,theme))return;
-  try{localStorage.setItem(soThemeKey(),theme);}catch{alert('Browser storage is unavailable.');return;}
+  if(initials&&!/^[A-Z0-9]{2,6}$/.test(initials)){status.textContent='Use 2–6 letters or digits.';return;}
+  if(button.disabled)return;
+  if(theme===(currentProfile.document_theme||'orange')&&initials===(currentProfile.document_initials||'')){status.textContent='No changes.';return;}
+  button.disabled=true;
+  const {data,error}=await sb.rpc('save_my_document_profile',{p_initials:initials||null,p_theme:theme});
+  button.disabled=false;
+  if(error){status.textContent=error.message;return;}
+  currentProfile.document_initials=data.document_initials;
+  currentProfile.document_theme=data.document_theme;
   applySavedAppearance();
+  status.textContent='Profile saved.';
+}
+async function setUserDocumentAuthorization(userId,allowed){
+  if(!isAdminRole())return;
+  const {error}=await sb.rpc('set_document_authorization',{p_user_id:userId,p_allowed:allowed});
+  if(error)alert(error.message);
+  await loadUsers();
 }
 function openProjectDocuments(){
   if(!currentUser||currentProfile?.status!=='activo')return;

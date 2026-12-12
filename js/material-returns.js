@@ -6,7 +6,7 @@ const mrState={current:null,items:[],list:[],revision:0,timer:null,saving:Promis
 const MR_BUCKET='material-return-branding';
 const MR_LOGO='company-logo.png';
 
-function mrCanEdit(){return Boolean(currentUser&&currentProfile?.status==='activo'&&['admin','supervisor','encargado'].includes(currentProfile.role));}
+function mrCanEdit(){return Boolean(currentUser&&canCreateOrder());}
 function mrCanPdf(){return mrCanEdit();}
 function mrIsAdmin(){return currentProfile?.status==='activo'&&currentProfile.role==='admin';}
 function mrIsDraft(){return mrState.current?.status==='draft';}

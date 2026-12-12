@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context={currentProfile:{role:'encargado',status:'activo'},currentUser:{id:'worker'},workflowProjectIds:new Set([1])};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('js/permissions.js','utf8'),context);
+const can=()=>vm.runInContext('canCreateOrder()',context);
+assert.equal(can(),false);
+context.currentProfile.document_authorized=true;assert.equal(can(),true);
+context.currentProfile.status='inactivo';assert.equal(can(),false);
+context.currentProfile={role:'store',status:'activo',document_authorized:true};assert.equal(can(),false);
+context.currentProfile={role:'supervisor',status:'activo'};assert.equal(can(),true);
+assert.equal(vm.runInContext('workflowProjectAllowed(1)',context),true);
+assert.equal(vm.runInContext('workflowProjectAllowed(2)',context),false);
+context.currentProfile={role:'admin',status:'activo'};assert.equal(can(),true);
+console.log('Document authorization matrix passed.');

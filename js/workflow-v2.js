@@ -471,6 +471,8 @@ async function loadRequestReceivers(selectedUserId=null){
 }
 
 async function submitOrder(){
+  if(!canCreateOrder()){alert('You are not authorized to issue documents.');return;}
+  if(!currentProfile.document_initials){alert('Configure your document identifier in My Profile first.');return;}
   if(isStoreRole())return alert('Store users cannot create material requests.');
   const projectId=Number(document.getElementById('order-project').value||0);
   const notes=document.getElementById('order-notes').value.trim();
@@ -708,6 +710,9 @@ function renderUsersList(){
       </select>`;
     }
 
+    if(role==='worker'&&!targetIsOwner&&!protectedAdmin){
+      roleControl+='<label style="display:block;margin-top:6px;font-size:11px"><input type="checkbox" '+(u.document_authorized?'checked':'')+' '+(u.status!=='activo'?'disabled':'')+' onchange="setUserDocumentAuthorization(\''+u.id+'\',this.checked)"> Authorized to issue documents</label>';
+    }
     const status=u.status==='activo'
       ? '<span class="badge badge-green">Active</span>'
       : u.status==='pendiente'

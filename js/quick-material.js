@@ -26,7 +26,7 @@ function checkQuickMaterialSku(){
  quickMaterialExisting=findQuickMaterial(document.getElementById('so-qm-sku').value)||null;
  document.getElementById('so-qm-duplicate').textContent=quickMaterialExisting?'Existing SKU: '+quickMaterialExisting.nombre:'';
  document.getElementById('so-qm-existing').hidden=!quickMaterialExisting;
- document.getElementById('so-qm-save').disabled=Boolean(quickMaterialExisting);
+ const save=document.getElementById('so-qm-save');save.disabled=save.dataset.busy==='1'||Boolean(quickMaterialExisting);
 }
 function attachQuickMaterial(m){
  const context=quickMaterialContext;if(!context)return;
@@ -36,16 +36,17 @@ function attachQuickMaterial(m){
  if(context.type==='request'){renderNewOrderMaterials();openOrderItemModal(m.id);}
  else if(context.type==='return'){renderReturnMaterialMatches();openReturnMaterialQuantity(m.id);}
  else if(context.type==='allocation'){
+  if(soAllocation.items.length>=300&&!soAllocation.items.some(i=>Number(i.material_id)===Number(m.id))){alert('Maximum 300 material lines. The material is saved in the catalogue.');return;}
   if(!soAllocation.items.some(i=>Number(i.material_id)===Number(m.id))){
    soAllocation.items.push({material_id:m.id,sku_snapshot:m.id_material,description_snapshot:m.nombre,unit_snapshot:m.unidad_medida,quantity:1,observation:''});
   }
   renderAllocationLines();filterAllocationMaterials();
  }
 }
-function useExistingQuickMaterial(){if(quickMaterialExisting)attachQuickMaterial(quickMaterialExisting);}
+function useExistingQuickMaterial(){if(document.getElementById('so-qm-save').dataset.busy==='1')return;if(quickMaterialExisting)attachQuickMaterial(quickMaterialExisting);}
 async function saveQuickMaterial(){
  const context=quickMaterialContext,button=document.getElementById('so-qm-save'),status=document.getElementById('so-qm-status');
- if(!context||button.disabled||!canCreateOrder())return;
+ if(!context||button.disabled||button.dataset.busy==='1'||!canCreateOrder())return;
  const val=id=>document.getElementById(id).value.trim();
  const sku=normalizeQuickSku(val('so-qm-sku')),name=val('so-qm-name'),unit=val('so-qm-unit'),category=Number(val('so-qm-category'));
  if(!sku||!name||!unit||!category){status.textContent='Complete all required fields.';return;}

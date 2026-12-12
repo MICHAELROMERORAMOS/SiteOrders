@@ -703,8 +703,8 @@ async function downloadMaterialReturnExcel(){
   for(let row=6;row<=Math.max(26,5+lines.length);row++)for(const col of ['C','D','E','F','G','H','I','J'])sheet.getCell(col+row).value=null;
   lines.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('F'+row).value=i.sku_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';});
   sheet.getCell('D'+(28+extra)).value='Returned by';sheet.getCell('E'+(28+extra)).value=r.issuer_name_snapshot||'';
-  const name=r.document_name||formatProjectLabel(r.project_code,r.project_name)+' - MATERIAL RETURN - '+ref;
+  const name=r.document_name||`${mrFilePart(r.project_code)} - ${mrFilePart(r.project_name)} - MATERIAL RETURN - ${ref}`;
   const buffer=await workbook.xlsx.writeBuffer();
-  saveAs(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sanitizeDocumentFileName(revisedDocumentName(name,r.revision))+'.xlsx');
+  saveAs(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),mrFilePart(revisedDocumentName(name,r.revision))+'.xlsx');
  }catch(error){mrStatus('Excel generation failed: '+error.message,true);}
 }

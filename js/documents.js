@@ -157,7 +157,7 @@ async function downloadOrderPDF(){
     doc.setFontSize(6.5);doc.setFont('helvetica','bold');doc.setTextColor(...C_GRAY);
     doc.text('ORDER NO.',col2,y);
     doc.setFontSize(10.4);doc.setFont('helvetica','bold');doc.setTextColor(...C_DARK_GREEN);
-    doc.text(String(order.order_number||documentRef||orderId),col2,y+4.2);
+    doc.text(revisedDocumentName(order.order_number||orderId,order.revision),col2,y+4.2);
 
     y+=9.5;
   }

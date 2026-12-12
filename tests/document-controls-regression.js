@@ -15,3 +15,15 @@ assert.equal(vm.runInContext('workflowProjectAllowed(1)',context),true);
 assert.equal(vm.runInContext('workflowProjectAllowed(2)',context),false);
 context.currentProfile={role:'admin',status:'activo'};assert.equal(can(),true);
 console.log('Document authorization matrix passed.');
+
+context.document={documentElement:{dataset:{}}};
+vm.runInContext(fs.readFileSync('js/project-documents.js','utf8'),context);
+context.currentProfile.document_theme='ocean';
+vm.runInContext('applySavedAppearance()',context);
+assert.equal(context.document.documentElement.dataset.soTheme,'ocean');
+context.currentProfile.document_theme='invalid';
+vm.runInContext('applySavedAppearance()',context);
+assert.equal(context.document.documentElement.dataset.soTheme,'orange');
+assert.equal(vm.runInContext('soRevision(1)',context),'R01');
+assert.equal(vm.runInContext('soRevision(12)',context),'R12');
+console.log('Theme and revision checks passed.');

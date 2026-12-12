@@ -22,7 +22,7 @@ const material={id:7,id_material:'SKU-7',nombre:'Copper pipe',descripcion:'Coppe
 
 const context={
   console,window:{},currentUser:{id:'worker-1',email:'worker@example.com'},
-  currentProfile:{role:'encargado',status:'activo',full_name:'Worker'},
+  currentProfile:{role:'encargado',status:'activo',full_name:'Worker',document_authorized:true,document_initials:'WK'},
   allProjects:[{id:2,codigo:'C25_16',nombre:'MOXY HOTEL'}],allMaterials:[material],
   document:{getElementById:element,querySelectorAll:()=>[pdfButton]},
   localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
@@ -40,6 +40,7 @@ const context={
   }
 };
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('js/permissions.js','utf8'),context);
 vm.runInContext(fs.readFileSync('js/material-returns.js','utf8'),context,{filename:'material-returns.js'});
 vm.runInContext('mrState.current='+JSON.stringify(draft)+';mrState.items=[{material_id:7,quantity:2,sku_snapshot:"SKU-7",description_snapshot:"Copper pipe",unit_snapshot:"m"}]',context);
 

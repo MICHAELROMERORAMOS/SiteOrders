@@ -404,7 +404,7 @@
             <div class="card-header sequence-card-header">
               <div>
                 <div class="card-title">🔢 Document Sequences</div>
-                <p class="sequence-card-subtitle">Choose the next number to issue. Drafts do not consume a Material Return number. Existing issued numbers cannot be reused.</p>
+                <p class="sequence-card-subtitle">Advance the next number to issue. Drafts do not consume numbers; issued numbers are never reused.</p>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="loadDocumentSequenceSettings()">Refresh</button>
             </div>
@@ -412,13 +412,13 @@
 
             <div class="document-sequence-section">
               <div class="sequence-section-title">Project sequences</div>
-              <p class="sequence-section-help">One consecutive sequence per project. Example: if Next number is 005, the next submitted Return will be 005.</p>
+              <p class="sequence-section-help">One shared sequence per project for Requests, Returns and Allocations.</p>
               <div id="return-sequence-settings"><div class="loading"><div class="spinner"></div> Loading...</div></div>
             </div>
 
             <div class="document-sequence-section">
               <div class="sequence-section-title">Personal sequences</div>
-              <p class="sequence-section-help">The document consecutive is tracked by project and requester initials. This controls names such as MATERIAL REQUEST - C25_16 - MR - 02.</p>
+              <p class="sequence-section-help">One lifetime sequence per issuer across all projects and document types. Only forward adjustments are allowed.</p>
               <div id="request-sequence-settings"><div class="loading"><div class="spinner"></div> Loading...</div></div>
             </div>
           </div>

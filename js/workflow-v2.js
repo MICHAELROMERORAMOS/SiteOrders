@@ -240,49 +240,57 @@ function populateProjectSelects(){
   }
 }
 
+// Paginated summary requests; fetch full document only when opened.
+const wfListPageSize=25;
+const wfListState={mine:{offset:0,version:0,timer:null},all:{offset:0,version:0,timer:null}};
 async function loadDashboard(){
-  let query=sb.from('pedidos').select('*, proyectos(nombre,codigo)').order('created_at',{ascending:false});
-  if(isWorkerRole())query=query.eq('user_id',currentUser.id);
-  const{data,error}=await query;
-  if(error)console.error(error);
-  const orders=data||[];
-  document.getElementById('stat-my-orders').textContent=orders.length;
-  document.getElementById('stat-pending').textContent=orders.filter(o=>o.status==='pending').length;
-  document.getElementById('stat-approved').textContent=orders.filter(o=>['approved','awaiting_receipt','partial'].includes(o.status)).length;
-  document.getElementById('stat-projects').textContent=allProjects.filter(p=>p.estado==='activo').length;
   const c=document.getElementById('dashboard-orders-list');
-  const recent=orders.slice(0,6);
-  c.innerHTML=recent.length?renderOrderTable(recent,!isWorkerRole()):'<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No orders yet</div></div>';
-  if(isAdminRole())pollPendingUsers();
+  const {data,error}=await sb.rpc('get_order_dashboard_v3');
+  if(error){c.textContent=error.message;return;}
+  document.getElementById('stat-my-orders').textContent=data.total;
+  document.getElementById('stat-pending').textContent=data.pending;
+  document.getElementById('stat-approved').textContent=data.active;
+  document.getElementById('stat-projects').textContent=allProjects.filter(p=>p.estado==='activo').length;
+  c.innerHTML=data.recent.length?renderOrderTable(data.recent,!isWorkerRole()):'<div class="empty-state"><div class="empty-text">No orders yet</div></div>';
 }
-
-async function loadMyOrders(){
-  const{data,error}=await sb.from('pedidos').select('*, proyectos(nombre,codigo)').eq('user_id',currentUser.id).order('created_at',{ascending:false});
-  if(error)console.error(error);
-  allOrders=data||[];
-  renderMyOrdersList();
+async function loadMyOrders(){return loadOrderSummaryPage('mine',true);}
+async function loadAllOrders(){return loadOrderSummaryPage('all',true);}
+function filterOrders(){scheduleOrderSummary('mine');}
+function filterAllOrders(){scheduleOrderSummary('all');}
+function renderMyOrdersList(){return loadOrderSummaryPage('mine',true);}
+function renderAllOrdersList(){return loadOrderSummaryPage('all',true);}
+function scheduleOrderSummary(kind){
+  const state=wfListState[kind];clearTimeout(state.timer);state.version++;
+  state.timer=setTimeout(()=>loadOrderSummaryPage(kind,true),300);
 }
-
-async function loadAllOrders(){
-  const{data,error}=await sb.from('pedidos').select('*, proyectos(nombre,codigo)').order('created_at',{ascending:false});
-  if(error){
-    console.error(error);
-    document.getElementById('all-orders-list').innerHTML=`<div class="alert alert-error">${wfEscape(error.message)}</div>`;
-    return;
-  }
-  allOrders=data||[];
-  renderAllOrdersList();
+async function loadOrderSummaryPage(kind,reset=false){
+  const managed=kind==='all',state=wfListState[kind];
+  if(reset)state.offset=0;
+  const version=++state.version;
+  const c=document.getElementById(managed?'all-orders-list':'orders-list');
+  const search=(document.getElementById(managed?'search-all-orders':'search-pedidos')?.value||'').slice(0,80).replace(/[^\p{L}\p{N} _-]/gu,'').trim();
+  const status=document.getElementById(managed?'filter-all-status':'filter-status')?.value||'';
+  const project=managed?document.getElementById('filter-all-project')?.value:'';
+  let q=sb.from('pedidos').select('id,order_number,document_name,project_name_snapshot,requested_by_name,delivery_date,status,urgencia,created_at,revision');
+  if(!managed)q=q.eq('user_id',currentUser.id);
+  if(status)q=q.eq('status',status);
+  if(project)q=q.eq('project_id',Number(project));
+  if(search){const p='%'+search+'%';q=q.or('project_name_snapshot.ilike.'+p+',requested_by_name.ilike.'+p+',order_number.ilike.'+p+',document_name.ilike.'+p);}
+  c.textContent='Loading orders…';
+  const {data,error}=await q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(state.offset,state.offset+wfListPageSize);
+  if(version!==state.version)return;
+  if(error){c.textContent=error.message;return;}
+  const rows=data||[],more=rows.length>wfListPageSize;
+  allOrders=rows.slice(0,wfListPageSize);
+  c.innerHTML=(allOrders.length?renderOrderTable(allOrders,managed):'<div class="empty-state"><div class="empty-text">No orders found</div></div>')+
+    '<div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:12px"><button class="btn btn-secondary btn-sm" data-wf-prev '+(state.offset===0?'disabled':'')+'>Previous</button><span>Page '+(Math.floor(state.offset/wfListPageSize)+1)+'</span><button class="btn btn-secondary btn-sm" data-wf-next '+(!more?'disabled':'')+'>Next</button></div>';
+  c.querySelector('[data-wf-prev]').onclick=()=>{state.offset=Math.max(0,state.offset-wfListPageSize);loadOrderSummaryPage(kind);};
+  c.querySelector('[data-wf-next]').onclick=()=>{state.offset+=wfListPageSize;loadOrderSummaryPage(kind);};
 }
-
-function renderAllOrdersList(){
-  const search=(document.getElementById('search-all-orders')?.value||'').toLowerCase();
-  const status=document.getElementById('filter-all-status')?.value||'';
-  const project=document.getElementById('filter-all-project')?.value||'';
-  const filtered=allOrders.filter(o=>
-    (!search||(o.project_name_snapshot||o.proyectos?.nombre||'').toLowerCase().includes(search)||(o.requested_by_name||'').toLowerCase().includes(search)||(o.order_number||'').toLowerCase().includes(search))&&
-    (!status||o.status===status)&&(!project||String(o.project_id)===String(project))
-  );
-  document.getElementById('all-orders-list').innerHTML=filtered.length?renderOrderTable(filtered,true):'<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No orders found</div></div>';
+async function viewOrderById(id){
+  const {data,error}=await sb.from('pedidos').select('*,proyectos(nombre,codigo)').eq('id',id).single();
+  if(error){alert(error.message);return;}
+  return viewOrder(data);
 }
 
 function statusBadge(s){
@@ -302,7 +310,7 @@ function renderOrderTable(orders,managed=false){
       ${managed?`<td style="font-size:12px;color:var(--text2)">${wfEscape(requester)}</td>`:''}
       <td>${statusBadge(order.status)}${order.urgencia&&order.urgencia!=='normal'?` <span class="badge ${order.urgencia==='critical'?'badge-red':'badge-yellow'}">${wfEscape(order.urgencia)}</span>`:''}</td>
       <td style="font-size:11px;color:var(--text2)">${wfEscape(wfFormatDate(order.created_at))}</td>
-      <td><button class="btn btn-ghost btn-sm" onclick='viewOrder(${JSON.stringify(order).replace(/'/g,"&#39;")})'>View →</button></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewOrderById(${Number(order.id)})">View →</button></td>
     </tr>`;
   }).join('');
   return `<div class="table-wrap"><table><thead><tr><th>Order No.</th><th>Site</th>${managed?'<th>Requester</th>':''}<th>Status</th><th>Date</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;

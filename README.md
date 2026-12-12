@@ -87,3 +87,6 @@ The owner has permanent membership of every current and future project. Owner pr
 
 ## Revision exports and quick material creation
 PDF/XLSX exports append _R01, _R02, etc. only after a persisted content edit. Material Returns now also export Excel. Document issuers can create a new catalogue material directly from a selected project, with normalized unique SKU and zero stock. This does not create inventory stock movements. Apply database/document-revisions-quick-material.sql before frontend release.
+
+## Bulk material imports
+Administrators can import physical stock snapshots and historical Sage or template transactions in batches of 250. Project source accounts are mapped manually, unknown historical SKUs are retained without creating stock, and negative accounting quantities are preserved. History is separate from document issuance and physical stock. Exact repeated history rows are identified by content plus occurrence; Sage lacks immutable transaction-line IDs, so corrected exports must be reviewed. Stock file retries are idempotent by file hash and batch. Apply database/bulk-material-import.sql before release.

@@ -8,6 +8,7 @@ on:
       - feature/project-teams-appearance
       - feature/protected-owner
       - feature/revisions-quick-material
+      - feature/bulk-material-import
       - main
   pull_request:
     branches:
@@ -44,3 +45,6 @@ jobs:
 
       - name: Test full-screen toggle
         run: node tests/fullscreen-regression.js
+
+      - name: Test bulk material parsing
+        run: node tests/bulk-material-import.js

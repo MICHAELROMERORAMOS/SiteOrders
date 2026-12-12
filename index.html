@@ -358,7 +358,7 @@
         <div class="page" id="page-admin-materiales">
           <div style="margin-bottom:14px;display:flex;justify-content:flex-end;gap:9px">
             <button class="btn btn-secondary" onclick="openModal('modal-category')">+ Category</button>
-            <button class="btn btn-primary" onclick="openMaterialModal()">+ New Material</button>
+            <button class="btn btn-secondary" onclick="openBulkMaterials('stock')">Import Stock Excel</button><button class="btn btn-primary" onclick="openMaterialModal()">+ New Material</button>
           </div>
           <div class="filter-bar">
             <input type="text" class="search-input" id="search-admin-mat" placeholder="Search materials..." oninput="filterAdminMaterials()">
@@ -664,7 +664,7 @@
 <script src="./js/app-stability.js?v=1"></script>
 <script src="./js/loading-state-fix.js?v=1"></script>
 <script src="./js/material-returns.js?v=34"></script>
-<script src="./js/project-documents.js?v=32"></script>
+<script src="./js/project-documents.js?v=35"></script>
 <script src="./js/material-allocations.js?v=33"></script>
 <div class="modal-overlay" id="so-quick-material-modal" style="z-index:1900">
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="so-quick-title">
@@ -682,5 +682,6 @@
 </div>
 <script src="./js/quick-material.js?v=2"></script>
 <script src="./js/fullscreen.js?v=1"></script>
+<script src="./js/bulk-materials.js?v=1"></script>
 </body>
 </html>

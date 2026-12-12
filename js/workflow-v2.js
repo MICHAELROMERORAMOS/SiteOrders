@@ -65,11 +65,14 @@ function ensureWorkflowDialog(){
 
 function openWorkflowDialog(title,body,footer=''){
   ensureWorkflowDialog();
+  document.getElementById('modal-workflow-v2').classList.remove('so-workspace');
   document.getElementById('workflow-v2-title').textContent=title;
   document.getElementById('workflow-v2-body').innerHTML=body;
   document.getElementById('workflow-v2-footer').innerHTML=footer;
   openModal('modal-workflow-v2');
 }
+
+function setWorkflowWorkspace(){document.getElementById('modal-workflow-v2')?.classList.add('so-workspace');}
 
 function ensureWorkflowStyles(){
   if(document.getElementById('workflow-v2-styles'))return;

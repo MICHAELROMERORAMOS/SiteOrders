@@ -2,7 +2,7 @@
 const BULK_STOCK=['SKU','Material Name','Description','Category','Unit','Stock Quantity','Minimum Stock','Alternative SKUs','Remarks'];
 const BULK_HISTORY=['SKU','Description','Unit','Quantity','Transaction Date','Document Reference','Company','Source Account','Remarks'];
 const BULK_SAGE=['Company.Name','InvoiceItem.ProductAccountReference','InvoiceItem.Description','Invoice.Number','Invoice.Date','Invoice.AccountName','InvoiceItem.Quantity'];
-let bulkState=null,historyOffset=0,historyVersion=0;
+let bulkState=null,historyOffset=0,historyVersion=0,historySearchTimer=null;
 const bulkText=v=>String(v??'').trim();
 const bulkSku=v=>bulkText(v).toUpperCase();
 function bulkProjectCode(v){const m=bulkText(v).toUpperCase().match(/^C?(\d{2})[._-](\d{1,3})(?:\b|$)/);return m?'C'+m[1]+'_'+m[2].padStart(2,'0'):'';}
@@ -106,15 +106,29 @@ async function commitBulkMaterials(){
 function openHistoricalMaterials(){
  if(!isAdminRole()&&!isSupervisorRole()&&!isStoreRole())return;
  historyOffset=0;
- openWorkflowDialog('Historical Transactions','<p>Imported accounting/transaction records, not confirmed physical deliveries.</p><div class="so-doc-filters"><select id="history-project" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="">Select project</option>'+bulkProjectOptions()+'</select><input id="history-sku" class="form-input" placeholder="Exact SKU" onchange="loadHistoricalMaterials(true)"><select id="history-mode" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="transactions">Transactions</option><option value="summary">Net quantities by SKU</option></select></div><div id="history-result"></div>','<button class="btn btn-secondary" onclick="openProjectDocuments()">Back</button>');
+ openWorkflowDialog('Historical Transactions','<p>Imported accounting/transaction records, not confirmed physical deliveries.</p><div class="so-doc-filters"><select id="history-project" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="">Select project</option>'+bulkProjectOptions()+'</select><input id="history-sku" class="form-input" placeholder="Search SKU or description" maxlength="100" oninput="scheduleHistorySearch()" onkeydown="if(event.key===\'Enter\'){clearTimeout(historySearchTimer);loadHistoricalMaterials(true);}"><select id="history-mode" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="transactions">Transactions</option><option value="summary">Net quantities by SKU</option></select></div><div id="history-result"></div>','<button class="btn btn-secondary" onclick="openProjectDocuments()">Back</button>');
+ setWorkflowWorkspace();
  const el=document.getElementById('history-project');el.value=soDocumentProject;if(el.value)loadHistoricalMaterials();
 }
+function scheduleHistorySearch(){
+ clearTimeout(historySearchTimer);historyVersion++;
+ historySearchTimer=setTimeout(()=>{if(document.getElementById('history-result'))loadHistoricalMaterials(true);},350);
+}
+// Quoted PostgREST filter value; escape SQL LIKE wildcards and quoted-filter grammar.
+function historySearchFilter(value){
+ const term=bulkText(value).slice(0,100);if(!term)return '';
+ const pattern='%'+term.replace(/[\\%_]/g,c=>'\\'+c)+'%';
+ const quoted='"'+pattern.replace(/[\\"]/g,c=>'\\'+c)+'"';
+ return 'sku.ilike.'+quoted+',description.ilike.'+quoted;
+}
 async function loadHistoricalMaterials(reset=false){
- if(reset)historyOffset=0;const version=++historyVersion,project=Number(document.getElementById('history-project').value),sku=bulkSku(document.getElementById('history-sku').value),el=document.getElementById('history-result');if(!project){el.textContent='Select project';return;}
+ clearTimeout(historySearchTimer);if(reset)historyOffset=0;const version=++historyVersion,project=Number(document.getElementById('history-project').value),term=document.getElementById('history-sku').value,el=document.getElementById('history-result');if(!project){el.textContent='Select project';return;}
+ el.textContent='Loading transactions…';
  const summary=document.getElementById('history-mode').value==='summary';
- let q=sb.from(summary?'project_material_history_summary':'project_material_history').select(summary?'sku,description,unit,positive_quantity,negative_quantity,net_quantity':'id,transaction_date,reference,company,sku,description,quantity,unit').eq('project_id',project);if(sku)q=q.eq('sku',sku);
+ let q=sb.from(summary?'project_material_history_summary':'project_material_history').select(summary?'sku,description,unit,positive_quantity,negative_quantity,net_quantity':'id,transaction_date,reference,company,sku,description,quantity,unit').eq('project_id',project);const filter=historySearchFilter(term);if(filter)q=q.or(filter);
  q=summary?q.order('sku').order('unit',{nullsFirst:true}):q.order('transaction_date',{ascending:false}).order('id',{ascending:false});
  const {data,error}=await q.range(historyOffset,historyOffset+25);
  if(!el.isConnected||version!==historyVersion)return;if(error){el.textContent=error.message;return;}
+ if(!data.length){el.innerHTML='<div class="empty-state"><div class="empty-text">No matching transactions.</div></div>'+(historyOffset?'<button class="btn btn-secondary" onclick="loadHistoricalMaterials(true)">First page</button>':'');return;}
  el.innerHTML='<div class="table-wrap"><table><thead><tr>'+(summary?['SKU','Description','Unit','Positive','Negative','Net']:['Date','Ref.','Company','SKU','Description','Qty','Unit']).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+data.slice(0,25).map(r=>'<tr>'+(summary?[r.sku,r.description,r.unit||'—',r.positive_quantity,r.negative_quantity,r.net_quantity]:[r.transaction_date,r.reference,r.company,r.sku,r.description,r.quantity,r.unit||'—']).map(v=>'<td>'+wfEscape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="so-doc-pager"><button class="btn btn-secondary" '+(historyOffset?'':'disabled')+' onclick="historyOffset=Math.max(0,historyOffset-25);loadHistoricalMaterials()">Previous</button><span>Page '+(historyOffset/25+1)+'</span><button class="btn btn-secondary" '+(data.length>25?'':'disabled')+' onclick="historyOffset+=25;loadHistoricalMaterials()">Next</button></div>';
 }

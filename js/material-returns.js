@@ -195,6 +195,7 @@ function renderMaterialReturnEditor(){
   document.getElementById('return-material-search').value='';
   document.getElementById('return-material-search').disabled=submitted;
   const quick=document.getElementById('so-quick-return');if(quick)quick.hidden=submitted||!mrCanEdit();
+  const importActions=document.getElementById('so-return-import-actions');if(importActions)importActions.hidden=submitted||!mrCanEdit();
   renderReturnMaterialMatches();
   renderReturnItems();
   mrUpdateActions();
@@ -697,11 +698,12 @@ async function downloadMaterialReturnExcel(){
   sheet.getCell('J2').value='ORDER NO: '+revisedDocumentName(ref,r.revision);
   sheet.getCell('J3').value=formatProjectLabel(r.project_code,r.project_name);
   sheet.getCell('J4').value='DATE: '+formatMaterialRequestDate(r.return_date+'T00:00:00');
-  sheet.getCell('G5').value='QTY Returned';sheet.getCell('F5').value='SKU';
+  sheet.getCell('G5').value='QTY Returned';sheet.getCell('F5').value='SKU';addDocumentImportSkuColumn(sheet);
   const extra=Math.max(0,lines.length-21);
   if(extra){sheet.spliceRows(27,0,...Array.from({length:extra},()=>[]));for(let i=0;i<extra;i++)copyExcelRowStyle(sheet,26,27+i);}
-  for(let row=6;row<=Math.max(26,5+lines.length);row++)for(const col of ['C','D','E','F','G','H','I','J'])sheet.getCell(col+row).value=null;
-  lines.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('F'+row).value=i.sku_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';});
+  for(let row=6;row<=Math.max(26,5+lines.length);row++)for(const col of ['C','D','E','F','G','H','I','J','K'])sheet.getCell(col+row).value=null;
+  lines.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('F'+row).value=i.sku_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';sheet.getCell('K'+row).value=i.sku_snapshot||'';sheet.getCell('K'+row).numFmt='@';});
+  extendDocumentPrintArea(sheet,31+extra);
   sheet.getCell('D'+(28+extra)).value='Returned by';sheet.getCell('E'+(28+extra)).value=r.issuer_name_snapshot||'';
   const name=r.document_name||`${mrFilePart(r.project_code)} - ${mrFilePart(r.project_name)} - MATERIAL RETURN - ${ref}`;
   const buffer=await workbook.xlsx.writeBuffer();

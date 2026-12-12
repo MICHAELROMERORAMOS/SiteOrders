@@ -48,3 +48,6 @@ jobs:
 
       - name: Test bulk material parsing
         run: node tests/bulk-material-import.js
+
+      - name: Test corporate Excel import and historical search
+        run: node tests/document-excel-import.js

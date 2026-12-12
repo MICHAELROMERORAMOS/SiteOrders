@@ -296,6 +296,7 @@ async function downloadOrderExcel(){
 
     // The supplied template has 21 prepared material rows (6–26).
     // Extra items are written below with copied formatting; the signature is moved down.
+    addDocumentImportSkuColumn(sheet);
     const firstItemRow=6;
     const originalLastItemRow=26;
     const originalCapacity=originalLastItemRow-firstItemRow+1;
@@ -309,8 +310,9 @@ async function downloadOrderExcel(){
     }
 
     const lastClearRow=Math.max(originalLastItemRow,firstItemRow+items.length-1);
+    extendDocumentPrintArea(sheet,signatureRow+3);
     for(let row=firstItemRow;row<=lastClearRow;row++){
-      for(const col of ['C','D','E','F','G','H','I','J'])sheet.getCell(`${col}${row}`).value=null;
+      for(const col of ['C','D','E','F','G','H','I','J','K'])sheet.getCell(`${col}${row}`).value=null;
     }
 
     items.forEach((item,index)=>{
@@ -325,6 +327,8 @@ async function downloadOrderExcel(){
       sheet.getCell(`H${row}`).value=material.unidad_medida||'';
       sheet.getCell(`I${row}`).value=item.quantity_delivered??item.qty_delivered??'';
       sheet.getCell(`J${row}`).value=item.observation||item.notas||'';
+      sheet.getCell(`K${row}`).value=item.material_code_snapshot||material.id_material||'';
+      sheet.getCell(`K${row}`).numFmt='@';
     });
 
     // Preserve the template's signature formatting and update only the text.

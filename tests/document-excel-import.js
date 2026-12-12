@@ -1,0 +1,10 @@
+'use strict';const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/document-excel-import.js','utf8'),ctx);vm.runInContext(fs.readFileSync('js/bulk-materials.js','utf8'),ctx);
+const values={C5:'Item No',D5:'Description',G5:'QTY Ordered',H5:'UNIT',K5:'Material ID / SKU',C6:1,D6:'Copper Pipe',G6:5,H6:'m',K6:'cu-001',C7:2,D8:'Supervisor'};const sheet={name:'MATERIAL REQUEST',rowCount:8,getCell(a){return {value:values[a]??null,text:String(values[a]??'')};}};
+const catalogue=[{id:1,id_material:'CU-001',nombre:'Copper Pipe',unidad_medida:'m'}];
+let p=ctx.parseDocumentExcel(ctx.documentImportWorkbookSheet({worksheets:[sheet]},'request'),'request',catalogue);assert.equal(p.lines.length,1);assert.equal(p.errors.length,0);assert.equal(p.lines[0].quantity,5);
+delete values.K6;p=ctx.parseDocumentExcel(sheet,'request',catalogue);assert.equal(p.lines.length,1);
+values.K6='UNKNOWN';p=ctx.parseDocumentExcel(sheet,'request',catalogue);assert.equal(p.errors.length,1);values.K6='CU-001';values.H6='pcs';p=ctx.parseDocumentExcel(sheet,'request',catalogue);assert.equal(p.errors.length,1);values.H6='m';
+values.D7='Copper Pipe';values.G7=2;values.K7='CU-001';p=ctx.parseDocumentExcel(sheet,'request',catalogue);assert.equal(p.errors.length,1);
+const result=ctx.documentImportPlan({type:'request',parsed:{lines:[{material:catalogue[0],quantity:8,observation:'test'}]}},'merge',[{material_id:1,cantidad:1,notas:''},{material_id:2,cantidad:2}]);assert.equal(result.length,2);assert.equal(result[0].cantidad,8);
+assert.match(ctx.historySearchFilter('Copper'),/sku\.ilike\."%Copper%",description\.ilike\."%Copper%"/);
+assert.ok(ctx.historySearchFilter('C_26').includes('description.ilike.'));assert.equal(ctx.historySearchFilter('  '),'');console.log('Corporate import parser, merge, duplicate and search checks passed.');

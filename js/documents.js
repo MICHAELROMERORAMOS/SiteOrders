@@ -35,6 +35,10 @@ async function downloadOrderPDF(){
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
   const order=_pdfOrder;
   const items=_pdfItems;
+  // Count persisted edits, not downloads or approval/dispatch events.
+  const {count:revision,error:revisionError}=await sb.from('order_activity').select('id',{count:'exact',head:true}).eq('pedido_id',order.id).eq('action','updated');
+  if(revisionError){alert('Cannot verify document revision. Please retry.');return;}
+  const revisionLabel=revision>0?' · R'+String(revision).padStart(2,'0'):'';
 
   // Material Request identity: green. Status remains workflow-dependent.
   const C_GREEN=[31,122,84];
@@ -256,7 +260,7 @@ async function downloadOrderPDF(){
     doc.rect(0,pH-8,pageW,8,'F');
     doc.setFontSize(6.6);doc.setTextColor(215,232,223);
     doc.text(`${branding.companyName||'Smart Effects Limited'} · SiteOrders`,M,pH-3.1);
-    doc.text(`${order.order_number||orderId} · Page ${page}/${total}`,pageW-M,pH-3.1,{align:'right'});
+    doc.text(`${order.order_number||orderId}${revisionLabel} · Page ${page}/${total}`,pageW-M,pH-3.1,{align:'right'});
   }
 
   const fileName=sanitizeDocumentFileName(order.document_name||`MATERIAL REQUEST - ${order.order_number||orderId}`)+'.pdf';
@@ -284,7 +288,7 @@ async function downloadOrderExcel(){
     const items=_pdfItems||[];
     const projectCode=order.proyectos?.codigo||'';
     const projectName=order.proyectos?.nombre||'';
-    const requestNumber=order.request_number||createMaterialRequestNumber(order);
+    const requestNumber=order.order_number||order.request_number||createMaterialRequestNumber(order);
     const requesterName=order.profiles?.full_name||currentProfile?.full_name||'';
 
     sheet.getCell('J2').value=`ORDER NO: ${requestNumber}`;

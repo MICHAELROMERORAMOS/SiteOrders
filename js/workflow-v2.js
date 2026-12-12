@@ -160,6 +160,7 @@ function ensureWorkflowStatusOptions(){
 }
 
 function showApp(){
+  applySavedAppearance();
   document.getElementById('auth-screen').style.display='none';
   document.getElementById('app').style.display='block';
   const init=(currentProfile.full_name||currentUser.email||'?')[0].toUpperCase();

@@ -45,7 +45,7 @@ function renderAdminMaterials(){
       <td style="font-variant-numeric:tabular-nums">${Number(m.stock_actual)||0}</td><td style="font-variant-numeric:tabular-nums">${Number(m.stock_minimo)||0}</td>
       <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.descripcion?m.descripcion.slice(0,45)+(m.descripcion.length>45?'…':''):'–')}</td>
       <td><div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-secondary btn-sm" onclick='editMaterial(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
+        <button class="btn btn-secondary btn-sm" onclick="editMaterial(allMaterials.find(m=>Number(m.id)===${Number(m.id)}))">Edit</button>
         <button class="btn btn-secondary btn-sm" ${!m.imagen_url?'disabled':''} onclick="openShareImageModal(${m.id})">Similar Products</button>
         <button class="btn btn-danger btn-sm" onclick="deleteMaterial(${m.id})">✕</button>
       </div></td>

@@ -791,10 +791,9 @@ tr:hover td {
 .so-fullscreen-button[aria-pressed="true"]{color:var(--accent);background:var(--accent-bg);border-color:var(--accent-border)}
 @media(max-width:720px){.so-fullscreen-button{width:36px;padding:6px}.so-fullscreen-button span{display:none}}
 
-/* Large operational workspaces, leaving smaller confirmation dialogs unchanged. */
+/* Large centered operational dialogs match Material Return. */
 #modal-workflow-v2.so-workspace{padding:16px;align-items:center;justify-content:center}
 #modal-workflow-v2.so-workspace>.modal{width:min(1180px,calc(100vw - 32px));max-width:1180px!important;max-height:94vh;height:auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-#modal-workflow-v2.so-workspace .modal-body{min-height:min(480px,65vh)}
 #modal-workflow-v2.so-workspace .modal-header,#modal-workflow-v2.so-workspace .modal-footer{flex-shrink:0;background:var(--bg2)}
 #modal-workflow-v2.so-workspace .modal-body{flex:1;min-height:0;overflow:auto;padding:24px}
 #modal-workflow-v2.so-workspace .modal-footer:empty{display:none}
@@ -805,6 +804,6 @@ tr:hover td {
 #so-document-import-modal>.modal{max-width:1000px;display:flex;flex-direction:column;max-height:calc(100dvh - 40px);overflow:hidden}
 #so-document-import-modal .modal-header,#so-document-import-modal .modal-footer{flex-shrink:0}
 #so-document-import-modal .modal-body{min-height:0;overflow:auto}
-@media(max-width:700px){#modal-workflow-v2.so-workspace{padding:9px}#modal-workflow-v2.so-workspace>.modal{width:calc(100vw - 18px);max-height:96vh}#modal-workflow-v2.so-workspace .modal-body{padding:16px;min-height:min(400px,55vh)}}
+@media(max-width:700px){#modal-workflow-v2.so-workspace{padding:9px}#modal-workflow-v2.so-workspace>.modal{width:calc(100vw - 18px);max-height:96vh}#modal-workflow-v2.so-workspace .modal-body{padding:16px}}
 
 #so-document-import-modal [hidden]{display:none!important}.so-import-new{color:var(--accent);font-weight:600}.so-import-options{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.so-import-options>div{flex:1;min-width:160px}

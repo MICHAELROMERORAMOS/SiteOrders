@@ -9,6 +9,7 @@ on:
       - feature/protected-owner
       - feature/revisions-quick-material
       - feature/bulk-material-import
+      - feature/corporate-document-import
       - main
   pull_request:
     branches:
@@ -51,3 +52,11 @@ jobs:
 
       - name: Test corporate Excel import and historical search
         run: node tests/document-excel-import.js
+
+      - name: Test real corporate Excel template round trip
+        if: github.ref == 'refs/heads/feature/corporate-document-import'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 2 https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js -o "$RUNNER_TEMP/exceljs.cjs"
+          EXCELJS_PATH="$RUNNER_TEMP/exceljs.cjs" node tests/document-excel-roundtrip.js

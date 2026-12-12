@@ -22,7 +22,7 @@ function filterAllocationMaterials(){
   const el=document.getElementById('so-allocation-material'),q=(document.getElementById('so-allocation-search')?.value||'').toLowerCase();
   if(!el)return;
   const selected=new Set(soAllocation.items.map(i=>Number(i.material_id)));
-  const matches=allMaterials.filter(m=>!selected.has(Number(m.id))&&(!q||[m.nombre,m.id_material].some(x=>String(x||'').toLowerCase().includes(q)))).slice(0,40);
+  const matches=allMaterials.filter(m=>!selected.has(Number(m.id))&&(!q||[m.nombre,m.id_material,m.descripcion,m.sku_alternativos].some(x=>String(x||'').toLowerCase().includes(q)))).slice(0,40);
   el.innerHTML='<option value="">Select material ('+matches.length+' shown)</option>'+matches.map(m=>'<option value="'+Number(m.id)+'">'+wfEscape((m.id_material||'')+' · '+m.nombre)+'</option>').join('');
 }
 function addAllocationMaterial(){

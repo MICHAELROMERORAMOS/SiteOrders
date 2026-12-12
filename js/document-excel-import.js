@@ -94,7 +94,7 @@ function parseDocumentExcel(sheet,type,materials){
   if(!numbered&&!hasQty&&!sku)continue;
   if(!description&&!sku&&!hasQty)continue;
   const quantity=Number(quantityRaw);
-  if(!hasQty||!Number.isFinite(quantity)||quantity<=0){errors.push({row:r,reason:'Enter a positive quantity.'});continue;}
+  if(typeof quantityRaw==='boolean'||!hasQty||!Number.isFinite(quantity)||quantity<=0){errors.push({row:r,reason:'Enter a positive quantity.'});continue;}
   let material;
   if(sku){material=skuMap.get(documentImportKey(sku));if(!material){errors.push({row:r,reason:'Unknown SKU: '+sku});continue;}}
   else{
@@ -153,8 +153,10 @@ function renderDocumentExcelPreview(){
  const parsed=state.parsed,mode=document.getElementById('so-document-import-mode').value,existing=documentImportCurrentItems(state.type);
  const plan=documentImportPlan(state,mode,existing),overLimit=plan.length>SO_EXCEL_IMPORT_LIMIT;
  const project=allProjects.find(p=>Number(p.id)===state.project);
+ const code=bulkProjectCode(parsed.project),destinationCode=bulkProjectCode(project?.codigo);
+ const mismatch=!!(code&&destinationCode&&code!==destinationCode);
  const body=parsed.lines.slice(0,30).map(l=>'<tr><td>'+l.row+'</td><td>'+wfEscape(l.material.id_material)+'</td><td>'+wfEscape(l.material.nombre)+'</td><td>'+wfEscape(l.quantity)+'</td><td>'+wfEscape(l.material.unidad_medida)+'</td></tr>').join('');
- document.getElementById('so-document-import-preview').innerHTML='<p><strong>'+parsed.lines.length+'</strong> valid rows · '+parsed.errors.length+' errors · '+plan.length+' final document lines</p><p>Excel project: '+wfEscape(parsed.project||'Not specified')+'<br>Destination: '+wfEscape(formatProjectLabel(project?.codigo,project?.nombre))+'</p><p>The form retains its selected project, date, receiver and workflow. Supplier and delivered quantities are not imported.</p>'+(parsed.ignored?'<p class="wf-alert">Return observations are not supported and will not be imported.</p>':'')+(overLimit?'<p class="wf-alert">Maximum '+SO_EXCEL_IMPORT_LIMIT+' lines per document. Split the Excel into separate documents.</p>':'')+'<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Excel row</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th></tr></thead><tbody>'+body+'</tbody></table></div><p>First 30 valid rows shown.</p>'+parsed.errors.slice(0,30).map(e=>'<p class="wf-alert">Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
+ document.getElementById('so-document-import-preview').innerHTML='<p><strong>'+parsed.lines.length+'</strong> valid rows · '+parsed.errors.length+' errors · '+plan.length+' final document lines</p><p>Excel project: '+wfEscape(parsed.project||'Not specified')+'<br>Excel reference: '+wfEscape(parsed.reference||'Not specified')+'<br>Destination: '+wfEscape(formatProjectLabel(project?.codigo,project?.nombre))+'</p>'+(mismatch?'<p class="wf-alert">The source Excel has a different project code. Only proceed if you intend to reuse its materials in this project.</p>':'')+'<p>The form retains its selected project, date, receiver and workflow. Supplier and delivered quantities are not imported.</p>'+(parsed.ignored?'<p class="wf-alert">Return observations are not supported and will not be imported.</p>':'')+(overLimit?'<p class="wf-alert">Maximum '+SO_EXCEL_IMPORT_LIMIT+' lines per document. Split the Excel into separate documents.</p>':'')+'<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Excel row</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th></tr></thead><tbody>'+body+'</tbody></table></div><p>First 30 valid rows shown.</p>'+parsed.errors.slice(0,30).map(e=>'<p class="wf-alert">Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
  document.getElementById('so-document-import-confirm').disabled=!parsed.lines.length||!!parsed.errors.length||overLimit||!documentImportMatchesContext(state);
 }
 function applyDocumentExcel(){
@@ -163,7 +165,8 @@ function applyDocumentExcel(){
  const mode=document.getElementById('so-document-import-mode').value;
  const plan=documentImportPlan(state,mode,documentImportCurrentItems(state.type));
  if(plan.length>SO_EXCEL_IMPORT_LIMIT||state.parsed.errors.length)return;
- if(!confirm((mode==='replace'?'Replace all selected lines with ':'Merge ')+state.parsed.lines.length+' Excel rows in this document? No new document will be issued yet.'))return;
+ const project=allProjects.find(p=>Number(p.id)===state.project);
+ if(!confirm((mode==='replace'?'Replace all selected lines with ':'Merge ')+state.parsed.lines.length+' Excel rows in '+formatProjectLabel(project?.codigo,project?.nombre)+'? No new document will be issued yet.'))return;
  if(state.type==='request'){orderItems=plan;saveOrderDraft();renderSelectedOrderItems();renderNewOrderMaterials();}
  else if(state.type==='allocation'){soAllocation.items=plan;renderAllocationLines();filterAllocationMaterials();}
  else{mrState.items=plan;renderReturnItems();returnDraftChanged();}

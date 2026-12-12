@@ -116,7 +116,7 @@ function scheduleHistorySearch(){
 }
 // Quoted PostgREST filter value; escape SQL LIKE wildcards and quoted-filter grammar.
 function historySearchFilter(value){
- const term=bulkText(value).slice(0,100);if(!term)return '';
+ const term=bulkText(value).slice(0,100).replace(/[\u0000-\u001f]/g,'');if(!term)return '';
  const pattern='%'+term.replace(/[\\%_]/g,c=>'\\'+c)+'%';
  const quoted='"'+pattern.replace(/[\\"]/g,c=>'\\'+c)+'"';
  return 'sku.ilike.'+quoted+',description.ilike.'+quoted;

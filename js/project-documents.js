@@ -35,47 +35,80 @@ async function setUserDocumentAuthorization(userId,allowed){
   if(error)alert(error.message);
   await loadUsers();
 }
-function openProjectDocuments(){
+
+const SO_DOCUMENT_LABELS={request:'Material Request',return:'Material Return',allocation:'Material Allocation'};
+let soDocumentProject='',soDocumentType='all',soDocumentStatus='',soDocumentSearch='';
+function soRevision(value){return Number(value)>0?'R'+String(value).padStart(2,'0'):'—';}
+function openProjectDocuments(projectId=null){
   if(!currentUser||currentProfile?.status!=='activo')return;
   soDocOffset=0;
+  if(projectId!==null)soDocumentProject=String(projectId);
   const projects=isSupervisorRole()?allProjects.filter(p=>workflowProjectIds.has(Number(p.id))):allProjects;
   const options=projects.map(p=>'<option value="'+Number(p.id)+'">'+wfEscape((p.codigo||'')+' '+p.nombre)+'</option>').join('');
-  openWorkflowDialog('Project Documents','<div class="so-doc-filters"><div><label class="form-label" for="so-doc-project">Project</label><select id="so-doc-project" class="form-input" onchange="loadProjectDocuments(true)"><option value="">Select a project</option>'+options+'</select></div><div><label class="form-label" for="so-doc-type">Document type</label><select id="so-doc-type" class="form-input" onchange="loadProjectDocuments(true)"><option value="request">Material Request</option><option value="return">Material Return</option></select></div><div><label class="form-label" for="so-doc-status">Status</label><select id="so-doc-status" class="form-input" onchange="loadProjectDocuments(true)"><option value="">All statuses</option></select></div></div><div id="so-doc-results" aria-live="polite">Select a project to view documents.</div>');
-  document.getElementById('so-doc-type').addEventListener('change',()=>soSyncStatuses());
+  openWorkflowDialog('Project Documents','<div class="so-doc-filters"><div><label class="form-label" for="so-doc-project">Project</label><select id="so-doc-project" class="form-input" onchange="loadProjectDocuments(true)"><option value="">Select a project</option>'+options+'</select></div><div><label class="form-label" for="so-doc-type">Document type</label><select id="so-doc-type" class="form-input" onchange="soSyncStatuses();loadProjectDocuments(true)"><option value="all">All document types</option><option value="request">Material Request</option><option value="return">Material Return</option><option value="allocation">Material Allocation</option></select></div><div><label class="form-label" for="so-doc-status">Status</label><select id="so-doc-status" class="form-input" onchange="loadProjectDocuments(true)"><option value="">All statuses</option></select></div></div><div style="display:flex;gap:8px;margin-bottom:12px"><input class="form-input" id="so-doc-search" placeholder="Search reference, document or issuer" maxlength="80" onkeydown="if(event.key===\'Enter\')loadProjectDocuments(true)"><button class="btn btn-secondary" onclick="loadProjectDocuments(true)">Search</button></div><div id="so-doc-results" aria-live="polite">Select a project to view documents.</div>');
+  document.getElementById('so-doc-project').value=soDocumentProject;
+  document.getElementById('so-doc-type').value=soDocumentType;
   soSyncStatuses();
+  document.getElementById('so-doc-status').value=soDocumentStatus;
+  document.getElementById('so-doc-search').value=soDocumentSearch;
+  if(document.getElementById('so-doc-project').value)loadProjectDocuments();
 }
 function soSyncStatuses(){
   const type=document.getElementById('so-doc-type')?.value;
-  const el=document.getElementById('so-doc-status');
-  if(!el)return;
-  const statuses=type==='return'?['draft','submitted']:['pending','approved','awaiting_receipt','partial','completed','rejected','delivered'];
+  const el=document.getElementById('so-doc-status');if(!el)return;
+  const statuses=type==='return'?['draft','submitted']:type==='allocation'?['issued']:type==='request'?['pending','approved','awaiting_receipt','partial','completed','rejected','delivered']:['pending','approved','awaiting_receipt','partial','completed','rejected','delivered','draft','submitted','issued'];
   el.innerHTML='<option value="">All statuses</option>'+statuses.map(s=>'<option value="'+s+'">'+s.replaceAll('_',' ')+'</option>').join('');
 }
 async function loadProjectDocuments(reset=false){
   if(reset)soDocOffset=0;
   const project=Number(document.getElementById('so-doc-project')?.value);
-  const type=document.getElementById('so-doc-type')?.value;
-  const filter=document.getElementById('so-doc-status');
-  const results=document.getElementById('so-doc-results');
-  if(!results)return;
+  const type=document.getElementById('so-doc-type')?.value||'all';
+  const status=document.getElementById('so-doc-status')?.value||'';
+  const search=(document.getElementById('so-doc-search')?.value||'').trim();
+  const results=document.getElementById('so-doc-results');if(!results)return;
   const request=++soDocRequest;
+  soDocumentProject=project?String(project):'';soDocumentType=type;soDocumentStatus=status;soDocumentSearch=search;
   if(!project){results.textContent='Select a project to view documents.';return;}
-  const statuses=type==='return'?['draft','submitted']:['pending','approved','awaiting_receipt','partial','completed','rejected','delivered'];
-  const status=statuses.includes(filter?.value)?filter.value:'';
-  const isReturn=type==='return';
-  let q=sb.from(isReturn?'material_returns':'pedidos').select(isReturn?'id,project_sequence,created_at,status,return_date':'id,order_number,document_name,created_at,status,created_by_name_snapshot,requested_by_name').eq('project_id',project);
-  if(status)q=q.eq('status',status);
-  if(isWorkerRole())q=q.eq(isReturn?'created_by':'user_id',currentUser.id);
   if(isSupervisorRole()&&!workflowProjectIds.has(project)){results.textContent='Project access denied.';return;}
+  let q=sb.from('project_document_register').select('document_type,document_id,order_number,document_name,issuer_name,status,revision,created_at,project_sequence').eq('project_id',project);
+  if(type!=='all')q=q.eq('document_type',type);
+  if(status)q=q.eq('status',status);
+  // Restrict search input to literal reference/name characters, never raw PostgREST expressions.
+  const safe=search.replace(/[^\p{L}\p{N} _-]/gu,'').trim();
+  if(safe){const pattern='%'+safe+'%';q=q.or('order_number.ilike.'+pattern+',document_name.ilike.'+pattern+',issuer_name.ilike.'+pattern);}
   results.textContent='Loading documents…';
-  const {data,error}=await q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(soDocOffset,soDocOffset+SO_DOC_PAGE_SIZE);
+  const {data,error}=await q.order('created_at',{ascending:false}).order('document_type').order('document_id').range(soDocOffset,soDocOffset+SO_DOC_PAGE_SIZE);
   if(request!==soDocRequest||!results.isConnected)return;
   if(error){results.textContent=error.message;return;}
-  const rows=data||[],more=rows.length>SO_DOC_PAGE_SIZE;
-  const visible=rows.slice(0,SO_DOC_PAGE_SIZE);
-  const body=visible.map(r=>'<tr><td>'+wfEscape(isReturn?(r.project_sequence?'Material Return '+String(r.project_sequence).padStart(3,'0'):'Draft'):r.order_number||'#'+r.id)+'</td><td>'+wfEscape(isReturn?'':r.document_name||'')+'</td><td>'+wfEscape(isReturn?'':r.created_by_name_snapshot||r.requested_by_name||'')+'</td><td>'+wfEscape(String(r.return_date||r.created_at||'').slice(0,10))+'</td><td>'+wfEscape(String(r.status).replaceAll('_',' '))+'</td><td>'+(isReturn?'':'<button class="btn btn-secondary btn-xs" data-order="'+Number(r.id)+'">View</button>')+'</td></tr>').join('');
-  results.innerHTML=(visible.length?'<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Document</th><th>Created by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p>No matching documents.</p>')+'<div class="so-doc-pager"><button class="btn btn-secondary btn-sm" '+(soDocOffset?'':'disabled')+' id="so-doc-prev">Previous</button><span>Page '+(Math.floor(soDocOffset/SO_DOC_PAGE_SIZE)+1)+'</span><button class="btn btn-secondary btn-sm" '+(more?'':'disabled')+' id="so-doc-next">Next</button></div>';
+  const rows=data||[],more=rows.length>SO_DOC_PAGE_SIZE,visible=rows.slice(0,SO_DOC_PAGE_SIZE);
+  const body=visible.map(r=>'<tr><td>'+wfEscape(SO_DOCUMENT_LABELS[r.document_type]||r.document_type)+'</td><td><strong>'+wfEscape(r.order_number||(r.project_sequence?'Legacy #'+r.project_sequence:'Draft'))+'</strong><div style="font-size:10px;color:var(--text3)">'+wfEscape(r.document_name||'')+'</div></td><td>'+wfEscape(r.issuer_name||'—')+'</td><td>'+wfEscape(String(r.created_at||'').slice(0,10))+'</td><td>'+wfEscape(String(r.status).replaceAll('_',' '))+'</td><td>'+soRevision(r.revision)+'</td><td><button class="btn btn-secondary btn-xs" data-doc-type="'+wfEscape(r.document_type)+'" data-doc-id="'+wfEscape(r.document_id)+'">View</button></td></tr>').join('');
+  results.innerHTML=(visible.length?'<div class="table-wrap"><table><thead><tr><th>Type</th><th>Reference</th><th>Issuer</th><th>Date</th><th>Status</th><th>Rev.</th><th></th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p>No matching documents.</p>')+'<div class="so-doc-pager"><button class="btn btn-secondary btn-sm" '+(soDocOffset?'':'disabled')+' id="so-doc-prev">Previous</button><span>Page '+(Math.floor(soDocOffset/SO_DOC_PAGE_SIZE)+1)+'</span><button class="btn btn-secondary btn-sm" '+(more?'':'disabled')+' id="so-doc-next">Next</button></div>';
   results.querySelector('#so-doc-prev').onclick=()=>{soDocOffset=Math.max(0,soDocOffset-SO_DOC_PAGE_SIZE);loadProjectDocuments();};
   results.querySelector('#so-doc-next').onclick=()=>{soDocOffset+=SO_DOC_PAGE_SIZE;loadProjectDocuments();};
-  results.querySelectorAll('[data-order]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {data,error}=await sb.from('pedidos').select('*,proyectos(nombre,codigo)').eq('id',Number(b.dataset.order)).single();b.disabled=false;if(error){alert(error.message);return;}viewOrder(data);});
+  results.querySelectorAll('[data-doc-id]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{
+      const id=b.dataset.docId,t=b.dataset.docType;
+      if(t==='allocation')await openAllocationDetail(id);
+      else if(t==='return'){
+        if(canCreateOrder()){closeModal('modal-workflow-v2');await openMaterialReturn(id);}
+        else await openReadOnlyReturn(id);
+      }else if(t==='request'){
+        const {data,error}=await sb.from('pedidos').select('*,proyectos(nombre,codigo)').eq('id',Number(id)).single();
+        if(error)throw error;
+        closeModal('modal-workflow-v2');await viewOrder(data);
+      }
+    }catch(error){alert(error.message);}finally{b.disabled=false;}
+  });
+}
+async function openReadOnlyReturn(id){
+  const [record,items]=await Promise.all([
+    sb.from('material_returns').select('order_number,document_name,project_code,project_name,return_date,issuer_name_snapshot,revision,status,project_sequence').eq('id',id).single(),
+    sb.from('material_return_items').select('sku_snapshot,description_snapshot,unit_snapshot,quantity').eq('return_id',id).order('id')
+  ]);
+  if(record.error||items.error)throw record.error||items.error;
+  const r=record.data;
+  openWorkflowDialog(r.order_number||'Material Return '+(r.project_sequence||'Draft'),
+    '<p>'+wfEscape(r.project_code+' '+r.project_name)+' · '+wfEscape(r.return_date)+' · '+wfEscape(r.issuer_name_snapshot||'')+' · '+soRevision(r.revision)+'</p><div class="table-wrap"><table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th></tr></thead><tbody>'+(items.data||[]).map(i=>'<tr><td>'+wfEscape(i.sku_snapshot)+'</td><td>'+wfEscape(i.description_snapshot)+'</td><td>'+wfEscape(i.quantity)+'</td><td>'+wfEscape(i.unit_snapshot)+'</td></tr>').join('')+'</tbody></table></div>',
+    '<button class="btn btn-secondary" onclick="openProjectDocuments()">Back to register</button>');
 }

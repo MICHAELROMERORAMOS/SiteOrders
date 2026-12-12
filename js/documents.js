@@ -35,10 +35,7 @@ async function downloadOrderPDF(){
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
   const order=_pdfOrder;
   const items=_pdfItems;
-  // Count persisted edits, not downloads or approval/dispatch events.
-  const {count:revision,error:revisionError}=await sb.from('order_activity').select('id',{count:'exact',head:true}).eq('pedido_id',order.id).eq('action','updated');
-  if(revisionError){alert('Cannot verify document revision. Please retry.');return;}
-  const revisionLabel=revision>0?' · R'+String(revision).padStart(2,'0'):'';
+  const revisionLabel=Number(order.revision)>0?' · R'+String(order.revision).padStart(2,'0'):'';
 
   // Material Request identity: green. Status remains workflow-dependent.
   const C_GREEN=[31,122,84];
@@ -286,12 +283,12 @@ async function downloadOrderExcel(){
 
     const order=_pdfOrder;
     const items=_pdfItems||[];
-    const projectCode=order.proyectos?.codigo||'';
-    const projectName=order.proyectos?.nombre||'';
+    const projectCode=order.project_code_snapshot||order.proyectos?.codigo||'';
+    const projectName=order.project_name_snapshot||order.proyectos?.nombre||'';
     const requestNumber=order.order_number||order.request_number||createMaterialRequestNumber(order);
-    const requesterName=order.profiles?.full_name||currentProfile?.full_name||'';
+    const requesterName=order.created_by_name_snapshot||order.requested_by_name||order.profiles?.full_name||'';
 
-    sheet.getCell('J2').value=`ORDER NO: ${requestNumber}`;
+    sheet.getCell('J2').value=`ORDER NO: ${requestNumber}${Number(order.revision)>0?' · R'+String(order.revision).padStart(2,'0'):''}`;
     sheet.getCell('J3').value=`${projectCode} ${projectName}`.trim();
     sheet.getCell('J4').value=`DATE: ${formatMaterialRequestDate(order.created_at||new Date())}`;
 
@@ -324,7 +321,7 @@ async function downloadOrderExcel(){
       sheet.getCell(`F${row}`).value=item.supplier||material.default_supplier||'';
       sheet.getCell(`G${row}`).value=Number(item.cantidad)||0;
       sheet.getCell(`H${row}`).value=material.unidad_medida||'';
-      sheet.getCell(`I${row}`).value=item.qty_delivered??'';
+      sheet.getCell(`I${row}`).value=item.quantity_delivered??item.qty_delivered??'';
       sheet.getCell(`J${row}`).value=item.observation||item.notas||'';
     });
 
@@ -338,7 +335,7 @@ async function downloadOrderExcel(){
     const buffer=await workbook.xlsx.writeBuffer();
     const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const safeProject=sanitizeDocumentFileName(projectCode||projectName||'PROJECT');
-    saveAs(blob,`MATERIAL REQUEST - ${safeProject} - ${requestNumber}.xlsx`);
+    saveAs(blob,sanitizeDocumentFileName(order.document_name||`MATERIAL REQUEST - ${safeProject} - ${requestNumber}`)+'.xlsx');
   }catch(error){
     console.error(error);
     alert(`Excel generation error: ${error.message}`);

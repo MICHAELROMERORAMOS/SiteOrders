@@ -110,6 +110,8 @@ function setRoleUI(){
   if(myOrders)myOrders.style.display=isStoreRole()?'none':'';
   if(newOrder)newOrder.style.display=canCreateOrder()?'':'none';
   if(materialReturns)materialReturns.style.display=canCreateOrder()?'':'none';
+  const allocationNav=document.getElementById('nav-material-allocation');
+  if(allocationNav)allocationNav.style.display=canCreateOrder()?'':'none';
 
   if(managed){
     managed.style.display=canSeeManagedOrders()?'':'none';
@@ -375,7 +377,7 @@ async function viewOrder(order){
   if(canEditWorkflowOrder(order,hasDispatch))footer+=`<button class="btn btn-secondary" onclick='startEditWorkflowOrder(${JSON.stringify(order).replace(/'/g,"&#39;")})'>Edit</button>`;
   if(canDispatchOrder(order))footer+=`<button class="btn btn-primary" onclick="openDispatchDialog(${order.id})">Dispatch</button>`;
   if(canConfirmReceipt(order)&&pendingDispatch)footer+=`<button class="btn btn-success" onclick="openReceiptDialog(${pendingDispatch.id})">Confirm Receipt</button>`;
-  if(isAdminRole()||(isSupervisorRole()&&workflowProjectAllowed(order.project_id)))footer+=`<button class="btn btn-danger" onclick="deleteMaterialRequest(${order.id})">Delete request</button>`;
+  // Issued requests are retained; rejection is available through the existing workflow.
   footer+=`<button class="btn btn-secondary btn-sm" onclick="downloadOrderExcel()">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="downloadOrderPDF()">⬇ PDF</button><button class="btn btn-ghost" onclick="closeModal('modal-order-detail')">Close</button>`;
   document.getElementById('order-detail-footer').innerHTML=footer;
   workflowDialogContext={order,items,dispatches,alternatives};

@@ -1,5 +1,7 @@
 'use strict';
 
+function documentRevisionSuffix(revision){const n=Number(revision);return Number.isSafeInteger(n)&&n>0?'_R'+String(n).padStart(2,'0'):'';}
+function revisedDocumentName(base,revision){return String(base??'').trim()+documentRevisionSuffix(revision);}
 async function loadCompanyBrandingForPDF(){
   const fallback={companyName:'Smart Effects Limited',logoData:null};
   try{
@@ -35,7 +37,7 @@ async function downloadOrderPDF(){
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
   const order=_pdfOrder;
   const items=_pdfItems;
-  const revisionLabel=Number(order.revision)>0?' · R'+String(order.revision).padStart(2,'0'):'';
+  const revisionLabel=documentRevisionSuffix(order.revision);
 
   // Material Request identity: green. Status remains workflow-dependent.
   const C_GREEN=[31,122,84];
@@ -48,7 +50,7 @@ async function downloadOrderPDF(){
   const pageW=210;
   const M=14;
   const orderId='#'+String(order.id).slice(-8).toUpperCase();
-  const documentRef=order.document_name||order.order_number||orderId;
+  const documentRef=revisedDocumentName(order.document_name||order.order_number||orderId,order.revision);
 
   // ── Compact branded header ───────────────────────────────
   doc.setFillColor(...C_GREEN);
@@ -260,7 +262,7 @@ async function downloadOrderPDF(){
     doc.text(`${order.order_number||orderId}${revisionLabel} · Page ${page}/${total}`,pageW-M,pH-3.1,{align:'right'});
   }
 
-  const fileName=sanitizeDocumentFileName(order.document_name||`MATERIAL REQUEST - ${order.order_number||orderId}`)+'.pdf';
+  const fileName=sanitizeDocumentFileName(revisedDocumentName(order.document_name||`MATERIAL REQUEST - ${order.order_number||orderId}`,order.revision))+'.pdf';
   doc.save(fileName);
 }
 
@@ -288,7 +290,7 @@ async function downloadOrderExcel(){
     const requestNumber=order.order_number||order.request_number||createMaterialRequestNumber(order);
     const requesterName=order.created_by_name_snapshot||order.requested_by_name||order.profiles?.full_name||'';
 
-    sheet.getCell('J2').value=`ORDER NO: ${requestNumber}${Number(order.revision)>0?' · R'+String(order.revision).padStart(2,'0'):''}`;
+    sheet.getCell('J2').value=`ORDER NO: ${requestNumber}${documentRevisionSuffix(order.revision)}`;
     sheet.getCell('J3').value=`${projectCode} ${projectName}`.trim();
     sheet.getCell('J4').value=`DATE: ${formatMaterialRequestDate(order.created_at||new Date())}`;
 
@@ -335,7 +337,7 @@ async function downloadOrderExcel(){
     const buffer=await workbook.xlsx.writeBuffer();
     const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const safeProject=sanitizeDocumentFileName(projectCode||projectName||'PROJECT');
-    saveAs(blob,sanitizeDocumentFileName(order.document_name||`MATERIAL REQUEST - ${safeProject} - ${requestNumber}`)+'.xlsx');
+    saveAs(blob,sanitizeDocumentFileName(revisedDocumentName(order.document_name||`MATERIAL REQUEST - ${safeProject} - ${requestNumber}`,order.revision))+'.xlsx');
   }catch(error){
     console.error(error);
     alert(`Excel generation error: ${error.message}`);

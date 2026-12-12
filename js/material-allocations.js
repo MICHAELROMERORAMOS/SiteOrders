@@ -12,7 +12,7 @@ function openAllocationEditor(record=null,items=[]){
   const projects=allProjects.filter(p=>p.estado==='activo'&&workflowProjectAllowed(p.id));
   const options=projects.map(p=>'<option value="'+Number(p.id)+'">'+wfEscape(formatProjectLabel(p.codigo,p.nombre))+'</option>').join('');
   openWorkflowDialog(record?'Edit Allocation · '+record.order_number:'New Material Allocation',
-    '<div class="so-doc-filters"><div><label class="form-label">Project</label><select class="form-input" id="so-allocation-project" '+(record?'disabled':'')+'><option value="">Select project</option>'+options+'</select></div><div><label class="form-label">Allocation date</label><input type="date" class="form-input" id="so-allocation-date" value="'+wfEscape(record?.allocation_date||soAllocationToday())+'"></div></div><label class="form-label">Notes</label><textarea class="form-input" id="so-allocation-notes">'+wfEscape(record?.notes||'')+'</textarea><div style="margin-top:12px"><label class="form-label">Find material by SKU or description</label><input class="form-input" id="so-allocation-search" oninput="filterAllocationMaterials()" placeholder="Search existing catalogue"><div style="display:flex;gap:8px;margin-top:8px"><select class="form-input" id="so-allocation-material"></select><button class="btn btn-secondary" onclick="addAllocationMaterial()">Add</button></div></div><div id="so-allocation-lines" style="margin-top:12px"></div><div id="so-allocation-status" aria-live="polite" style="margin-top:8px"></div>',
+    '<div class="so-doc-filters"><div><label class="form-label">Project</label><select class="form-input" id="so-allocation-project" '+(record?'disabled':'')+'><option value="">Select project</option>'+options+'</select></div><div><label class="form-label">Allocation date</label><input type="date" class="form-input" id="so-allocation-date" value="'+wfEscape(record?.allocation_date||soAllocationToday())+'"></div></div><label class="form-label">Notes</label><textarea class="form-input" id="so-allocation-notes">'+wfEscape(record?.notes||'')+'</textarea><div style="margin-top:12px"><label class="form-label">Find material by SKU or description</label><input class="form-input" id="so-allocation-search" oninput="filterAllocationMaterials()" placeholder="Search existing catalogue"><div style="display:flex;gap:8px;margin-top:8px"><select class="form-input" id="so-allocation-material"></select><button class="btn btn-secondary" onclick="addAllocationMaterial()">Add</button><button type="button" class="btn btn-secondary" onclick="openQuickMaterial(\'allocation\')">+ New Material</button></div></div><div id="so-allocation-lines" style="margin-top:12px"></div><div id="so-allocation-status" aria-live="polite" style="margin-top:8px"></div>',
     '<button class="btn btn-secondary" onclick="closeModal(\'modal-workflow-v2\')">Cancel</button><button class="btn btn-primary" id="so-allocation-save" onclick="saveAllocation()">'+(record?'Save revision':'Issue allocation')+'</button>');
   if(record){const el=document.getElementById('so-allocation-project');if(![...el.options].some(o=>Number(o.value)===record.project_id))el.add(new Option(formatProjectLabel(record.project_code,record.project_name),record.project_id));el.value=String(record.project_id);}
   filterAllocationMaterials();renderAllocationLines();
@@ -74,7 +74,7 @@ async function downloadAllocationPDF(){
       doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(0);
       if(brand.logoData){const p=doc.getImageProperties(brand.logoData),scale=Math.min(35/p.width,13/p.height);doc.addImage(brand.logoData,'PNG',M+2,9,p.width*scale,p.height*scale);}
       doc.text(title,W/2,13,{align:'center'});
-      doc.setFontSize(9);doc.text('ORDER NO: '+r.order_number,W-M,13,{align:'right'});
+      doc.setFontSize(9);doc.text('ORDER NO: '+revisedDocumentName(r.order_number,r.revision),W-M,13,{align:'right'});
       doc.setFont('helvetica','normal');doc.text(r.project_code+' '+r.project_name,M+2,25);
       doc.text('DATE: '+r.allocation_date,W-M,25,{align:'right'});
       doc.text('ISSUED BY: '+(r.issuer_name_snapshot||''),M+2,31);
@@ -84,8 +84,8 @@ async function downloadAllocationPDF(){
     const y=doc.lastAutoTable.finalY+6;
     if(r.notes){if(y>H-25)doc.addPage();doc.setFontSize(8);doc.text(doc.splitTextToSize('Notes: '+r.notes,W-2*M),M,Math.min(y,H-18));}
     const total=doc.internal.getNumberOfPages();
-    for(let page=1;page<=total;page++){doc.setPage(page);doc.setFontSize(8);doc.text(r.order_number+(r.revision?' · '+soRevision(r.revision):''),M,H-7);doc.text('Page '+page+' of '+total,W-M,H-7,{align:'right'});}
-    doc.save(sanitizeDocumentFileName(r.document_name)+'.pdf');
+    for(let page=1;page<=total;page++){doc.setPage(page);doc.setFontSize(8);doc.text(revisedDocumentName(r.order_number,r.revision),M,H-7);doc.text('Page '+page+' of '+total,W-M,H-7,{align:'right'});}
+    doc.save(sanitizeDocumentFileName(revisedDocumentName(r.document_name,r.revision))+'.pdf');
   }catch(error){alert('PDF generation failed: '+error.message);}
 }
 async function downloadAllocationExcel(){
@@ -97,7 +97,7 @@ async function downloadAllocationExcel(){
     const sheet=workbook.getWorksheet('MATERIAL REQUEST');if(!sheet)throw Error('Template sheet missing.');
     sheet.name='MATERIAL ALLOCATION';
     sheet.getCell('C2').value='Smart Effects Limited - Material Allocation';
-    sheet.getCell('J2').value='ORDER NO: '+r.order_number+(r.revision?' · '+soRevision(r.revision):'');
+    sheet.getCell('J2').value='ORDER NO: '+revisedDocumentName(r.order_number,r.revision);
     sheet.getCell('J3').value=r.project_code+' '+r.project_name;
     sheet.getCell('J4').value='DATE: '+formatMaterialRequestDate(r.allocation_date+'T00:00:00');
     sheet.getCell('G5').value='QTY Allocated';
@@ -107,6 +107,6 @@ async function downloadAllocationExcel(){
     items.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';sheet.getCell('J'+row).value=i.observation||'';});
     sheet.getCell('E'+(28+extra)).value=r.issuer_name_snapshot||'';
     const buffer=await workbook.xlsx.writeBuffer();
-    saveAs(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sanitizeDocumentFileName(r.document_name)+'.xlsx');
+    saveAs(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sanitizeDocumentFileName(revisedDocumentName(r.document_name,r.revision))+'.xlsx');
   }catch(error){alert('Excel generation failed: '+error.message);}
 }

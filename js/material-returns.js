@@ -194,6 +194,7 @@ function renderMaterialReturnEditor(){
   document.getElementById('return-date').disabled=submitted;
   document.getElementById('return-material-search').value='';
   document.getElementById('return-material-search').disabled=submitted;
+  const quick=document.getElementById('so-quick-return');if(quick)quick.hidden=submitted||!mrCanEdit();
   renderReturnMaterialMatches();
   renderReturnItems();
   mrUpdateActions();
@@ -509,7 +510,7 @@ async function downloadMaterialReturnPDF(){
     const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),margin=12;
     const navy=[24,46,70],teal=[16,119,128],muted=[86,101,117],pale=[240,247,249];
     const number=record.order_number||mrNumber(record.project_sequence);
-    const revisionLabel=record.revision?' · R'+String(record.revision).padStart(2,'0'):'';
+    const revisionLabel=documentRevisionSuffix(record.revision);
     const generatedBy=returnedBy;
 
     const props=doc.getImageProperties(logoData);
@@ -541,7 +542,7 @@ async function downloadMaterialReturnPDF(){
       // Make the return sequence the strongest identifier in the title bar.
       doc.setFontSize(13);
       doc.setFont('helvetica','bold');
-      doc.text(number,W-margin-3.5,barY+5.9,{align:'right'});
+      doc.text(number+revisionLabel,W-margin-3.5,barY+5.9,{align:'right'});
 
       let infoY=barY+12.5;
       const col1=margin;
@@ -670,11 +671,40 @@ async function downloadMaterialReturnPDF(){
       doc.text(`Page ${page} / ${total}`,W-margin,H-7,{align:'right'});
     }
 
-    const fileName=mrFilePart(record.document_name||`${mrFilePart(record.project_code)} - ${mrFilePart(record.project_name)} - MATERIAL RETURN - ${number}`)+'.pdf';
+    const fileName=mrFilePart(revisedDocumentName(record.document_name||`${mrFilePart(record.project_code)} - ${mrFilePart(record.project_name)} - MATERIAL RETURN - ${number}`,record.revision))+'.pdf';
     doc.save(fileName);
     mrStatus('PDF generated');
   }catch(e){
     console.error(e);
     mrStatus('Could not generate PDF: '+(e.message||e),true);
   }
+}
+
+async function downloadMaterialReturnExcel(){
+ if(!mrCanPdf()||mrState.current?.status!=='submitted')return;
+ try{
+  const id=mrState.current.id;
+  const [record,items,response]=await Promise.all([sb.from('material_returns').select('*').eq('id',id).single(),sb.from('material_return_items').select('sku_snapshot,description_snapshot,unit_snapshot,quantity').eq('return_id',id).order('id'),fetch('./assets/templates/material-request-template.xlsx')]);
+  if(record.error||items.error)throw record.error||items.error;
+  const r=record.data,lines=items.data||[];
+  if(r.status!=='submitted'||!r.project_sequence)throw Error('Submit the return before exporting.');
+  if(!response.ok)throw Error('Excel template unavailable.');
+  const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(await response.arrayBuffer());
+  const sheet=workbook.getWorksheet('MATERIAL REQUEST');if(!sheet)throw Error('Template sheet missing.');
+  sheet.name='MATERIAL RETURN';
+  const ref=r.order_number||mrNumber(r.project_sequence);
+  sheet.getCell('C2').value='Smart Effects Limited - Material Return';
+  sheet.getCell('J2').value='ORDER NO: '+revisedDocumentName(ref,r.revision);
+  sheet.getCell('J3').value=formatProjectLabel(r.project_code,r.project_name);
+  sheet.getCell('J4').value='DATE: '+formatMaterialRequestDate(r.return_date+'T00:00:00');
+  sheet.getCell('G5').value='QTY Returned';sheet.getCell('F5').value='SKU';
+  const extra=Math.max(0,lines.length-21);
+  if(extra){sheet.spliceRows(27,0,...Array.from({length:extra},()=>[]));for(let i=0;i<extra;i++)copyExcelRowStyle(sheet,26,27+i);}
+  for(let row=6;row<=Math.max(26,5+lines.length);row++)for(const col of ['C','D','E','F','G','H','I','J'])sheet.getCell(col+row).value=null;
+  lines.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('F'+row).value=i.sku_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';});
+  sheet.getCell('D'+(28+extra)).value='Returned by';sheet.getCell('E'+(28+extra)).value=r.issuer_name_snapshot||'';
+  const name=r.document_name||formatProjectLabel(r.project_code,r.project_name)+' - MATERIAL RETURN - '+ref;
+  const buffer=await workbook.xlsx.writeBuffer();
+  saveAs(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sanitizeDocumentFileName(revisedDocumentName(name,r.revision))+'.xlsx');
+ }catch(error){mrStatus('Excel generation failed: '+error.message,true);}
 }

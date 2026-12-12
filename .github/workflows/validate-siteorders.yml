@@ -7,6 +7,7 @@ on:
       - feature/document-controls
       - feature/project-teams-appearance
       - feature/protected-owner
+      - feature/revisions-quick-material
       - main
   pull_request:
     branches:
@@ -37,3 +38,6 @@ jobs:
 
       - name: Test document authorization, theme and revisions
         run: node tests/document-controls-regression.js
+
+      - name: Test revision names and normalized SKU
+        run: node tests/revisions-quick-material.js

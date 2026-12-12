@@ -84,3 +84,6 @@ Use Sites & Projects → Team or Users → Projects to assign administrators, su
 
 ## Protected owner
 The owner has permanent membership of every current and future project. Owner profile and membership are hidden from staff lists; project team updates preserve owner links, even when all other staff are removed. Only the owner can adjust their private personal sequence. Historical document attribution is retained. Apply database/protected-owner.sql before frontend release.
+
+## Revision exports and quick material creation
+PDF/XLSX exports append _R01, _R02, etc. only after a persisted content edit. Material Returns now also export Excel. Document issuers can create a new catalogue material directly from a selected project, with normalized unique SKU and zero stock. This does not create inventory stock movements. Apply database/document-revisions-quick-material.sql before frontend release.

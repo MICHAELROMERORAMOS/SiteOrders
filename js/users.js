@@ -2,7 +2,7 @@
 
 // USERS
 async function loadUsers(){
-  const{data}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
+  const{data}=await sb.from('profiles').select('*').eq('is_owner',false).order('created_at',{ascending:false});
   allUsers=data||[];renderUsersList();pollPendingUsers();
 }
 

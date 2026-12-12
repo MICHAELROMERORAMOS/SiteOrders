@@ -6,6 +6,7 @@ on:
       - feature/order-workflow-v2
       - feature/document-controls
       - feature/project-teams-appearance
+      - feature/protected-owner
       - main
   pull_request:
     branches:

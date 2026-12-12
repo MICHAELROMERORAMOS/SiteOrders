@@ -73,7 +73,7 @@ async function openProjectTeam(projectId){
   const roles={admin:'Administrator',supervisor:'Supervisor',encargado:'Installer',worker:'Installer'};
   const groups=['admin','supervisor','encargado'];
   const body='<p style="margin-bottom:12px">Assign the project team. Administrators retain global access. Supervisors and authorized installers can issue documents for assigned projects. Existing documents are retained.</p>'+groups.map(role=>{
-    const people=(data||[]).filter(u=>u.role===role||(role==='encargado'&&u.role==='worker'));
+    const people=(data||[]).filter(u=>!u.owner&&(u.role===role||(role==='encargado'&&u.role==='worker')));
     return '<h3 style="margin:12px 0 6px">'+roles[role]+'s</h3>'+(people.length?'<div class="wf-project-grid">'+people.map(u=>'<label class="so-team-member"><input type="checkbox" class="so-team-check" value="'+wfEscape(u.id)+'" '+(u.assigned?'checked':'')+'> <span>'+wfEscape(u.name||'User')+(u.owner?' (Owner)':'')+(u.status!=='activo'?' (Inactive)':'')+'</span></label>').join('')+'</div>':'<p>No users in this role.</p>');
   }).join('')+'<div id="so-team-status" aria-live="polite"></div>';
   openWorkflowDialog('Project Team · '+project.codigo+' '+project.nombre,body,'<button class="btn btn-secondary" onclick="closeModal(\'modal-workflow-v2\')">Cancel</button><button class="btn btn-primary" id="so-team-save" onclick="saveProjectTeam('+Number(projectId)+')">Save Team</button>');

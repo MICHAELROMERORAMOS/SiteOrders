@@ -81,3 +81,6 @@ This supersedes the older numbering and access descriptions above. Admins and as
 
 ## Project teams and appearance
 Use Sites & Projects → Team or Users → Projects to assign administrators, supervisors and installers. Administrators retain global access; supervisors and authorized installers need project membership for new documents. Existing documents remain accessible according to the original workflow. Assign teams before issuing new documents. My Profile includes seven themes and four font sizes. Apply database/project-teams-appearance.sql before deploying the frontend.
+
+## Protected owner
+The owner has permanent membership of every current and future project. Owner profile and membership are hidden from staff lists; project team updates preserve owner links, even when all other staff are removed. Only the owner can adjust their private personal sequence. Historical document attribution is retained. Apply database/protected-owner.sql before frontend release.

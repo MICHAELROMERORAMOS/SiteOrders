@@ -456,7 +456,7 @@ async function prepareRequestedForControl(selectedUserId=null){
     wrap.id='order-requested-for-wrap';
     wrap.className='form-group';
     wrap.style.marginBottom='13px';
-    wrap.innerHTML='<label class="form-label">Requested for / Receiver</label><select class="form-input" id="order-requested-for"><option value="">Select receiver...</option></select>';
+    wrap.innerHTML='<label class="form-label">Requested for / Receiver</label><select class="form-input" id="order-requested-for"><option value="">Select receiver...</option></select><label id="so-owner-self-wrap" style="display:none;margin-top:8px"><input type="checkbox" id="so-owner-self"> Issue for myself</label>';
     project.closest('.two-col')?.insertAdjacentElement('afterend',wrap);
   }
   wrap.style.display=(isSupervisorRole()||isAdminRole())?'block':'none';
@@ -465,6 +465,9 @@ async function prepareRequestedForControl(selectedUserId=null){
     project.addEventListener('change',()=>loadRequestReceivers());
     project.dataset.workflowReceiverListener='1';
   }
+  const selfWrap=document.getElementById('so-owner-self-wrap'),selfBox=document.getElementById('so-owner-self');
+  if(selfWrap)selfWrap.style.display=isOwnerAccount()&&!workflowEditingOrder?'block':'none';
+  if(selfBox){selfBox.checked=false;selfBox.onchange=()=>{document.getElementById('order-requested-for').disabled=selfBox.checked;};}
   await loadRequestReceivers(selectedUserId);
 }
 
@@ -474,13 +477,14 @@ async function loadRequestReceivers(selectedUserId=null){
   if(!select)return;
   select.innerHTML='<option value="">Select receiver...</option>';
   if(!projectId)return;
+  if(workflowEditingOrder){select.innerHTML='<option value="">Original receiver (fixed)</option>';select.disabled=true;return;}
   const{data,error}=await sb.rpc('list_request_receivers_v2',{p_project_id:projectId});
   if(error){console.error(error);return;}
   (data||[]).forEach(u=>select.add(new Option(`${u.full_name||'Unnamed'}${u.position?' · '+u.position:''}`,u.id)));
   const wanted=selectedUserId||workflowEditingOrder?.order?.user_id||'';
   if(workflowEditingOrder&&wanted&&!Array.from(select.options).some(o=>o.value===String(wanted)))select.add(new Option(workflowEditingOrder.order.requested_by_name||'Original receiver',wanted));
   if(wanted)select.value=wanted;
-  select.disabled=Boolean(workflowEditingOrder);
+  select.disabled=Boolean(document.getElementById('so-owner-self')?.checked);
 }
 
 async function submitOrder(){
@@ -498,7 +502,7 @@ async function submitOrder(){
 
   let requestedFor=currentUser.id;
   if(isSupervisorRole()||isAdminRole()){
-    requestedFor=document.getElementById('order-requested-for')?.value||'';
+    requestedFor=workflowEditingOrder?workflowEditingOrder.order.user_id:(isOwnerAccount()&&document.getElementById('so-owner-self')?.checked?currentUser.id:document.getElementById('order-requested-for')?.value||'');
     if(!requestedFor)return alert('Select who will receive this order.');
   }
   const p_items=orderItems.map(i=>({material_id:Number(i.material_id),cantidad:wfNumber(i.cantidad),notas:String(i.notas||'').trim()}));
@@ -673,8 +677,8 @@ function renderUsersList(){
 
   const actorIsOwner=isOwnerAccount();
   const users=currentUserTab==='pending'
-    ? allUsers.filter(u=>u.status==='pendiente')
-    : allUsers;
+    ? allUsers.filter(u=>!u.is_owner&&u.status==='pendiente')
+    : allUsers.filter(u=>!u.is_owner);
   const c=document.getElementById('users-list');
 
   if(!users.length){
@@ -772,7 +776,8 @@ function renderUsersList(){
 
 async function openSupervisorProjects(userId){
   if(!isAdminRole())return;
-  const name=allUsers.find(u=>u.id===userId)?.full_name||'Team member';
+  const target=allUsers.find(u=>u.id===userId&&!u.is_owner);if(!target)return;
+  const name=target.full_name||'Team member';
   const{data:assigned,error}=await sb.from('project_members').select('project_id').eq('user_id',userId);
   if(error)return alert(error.message);
   const set=new Set((assigned||[]).map(x=>Number(x.project_id)));
@@ -781,6 +786,7 @@ async function openSupervisorProjects(userId){
 }
 
 async function saveSupervisorProjects(userId){
+  if(!isAdminRole()||!allUsers.some(u=>u.id===userId&&!u.is_owner))return;
   const ids=[...document.querySelectorAll('.wf-project-check:checked')].map(x=>Number(x.value));
   const button=document.querySelector('#workflow-v2-footer .btn-primary');if(button?.disabled)return;
   if(button)button.disabled=true;

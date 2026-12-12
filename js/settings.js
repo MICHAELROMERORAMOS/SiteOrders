@@ -127,6 +127,10 @@ async function loadDocumentSequenceSettings(){
   }).join('')+'</tbody></table></div>';
   projects.innerHTML='<strong>Project sequences</strong>'+render(data.projects||[],'project');
   people.innerHTML='<strong>Personal sequences</strong>'+render(data.people||[],'person');
+  if(isOwnerAccount()&&Number.isInteger(data.own_next_number)){
+    const n=data.own_next_number,id=settingsEscape(currentUser.id);
+    people.innerHTML+='<div class="sequence-card-subtitle" style="margin-top:16px">My personal next number (private)</div><div style="display:flex;gap:8px;align-items:center"><input class="form-input sequence-next-input" id="so-seq-person-'+id+'" type="number" min="'+n+'" value="'+n+'" step="1"><button class="btn btn-secondary btn-sm" data-seq-kind="person" data-seq-id="'+id+'">Save</button></div>';
+  }
   [projects,people].forEach(c=>c.querySelectorAll('[data-seq-id]').forEach(b=>b.onclick=()=>advanceSharedDocumentSequence(b.dataset.seqKind,b.dataset.seqId,b)));
 }
 async function advanceSharedDocumentSequence(kind,id,button){

@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-<link rel="stylesheet" href="./css/styles.css?v=9">
+<link rel="stylesheet" href="./css/styles.css?v=10">
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -67,7 +67,6 @@
         <button class="nav-item" onclick="navigateTo('material-returns')" id="nav-material-returns"><span class="nav-icon">↩️</span> Material Returns</button>
         <button class="nav-item" onclick="openAllocationEditor()" id="nav-material-allocation" style="display:none"><span class="nav-icon">📤</span> Material Allocation</button>
         <button class="nav-item" onclick="openProjectDocuments()" id="nav-project-documents"><span class="nav-icon">📁</span> Project Documents</button>
-        <button class="nav-item" onclick="openMyAppearance()" id="nav-my-appearance"><span class="nav-icon">🎨</span> My Profile</button>
         <button class="nav-item" onclick="navigateTo('materiales')" id="nav-materiales"><span class="nav-icon">🧱</span> Catalog</button>
         <div class="nav-section admin-only" style="display:none">Administration</div>
         <button class="nav-item admin-only" onclick="navigateTo('admin-pedidos')" id="nav-admin-pedidos" style="display:none"><span class="nav-icon">📋</span> All Orders</button>
@@ -78,11 +77,14 @@
         <button class="nav-item admin-only" onclick="navigateTo('return-branding')" id="nav-return-branding" style="display:none"><span class="nav-icon">🖼️</span> Company Branding</button>
       </nav>
       <div class="sidebar-user">
-        <div class="user-avatar" id="user-avatar-sidebar">?</div>
-        <div class="user-info">
-          <div class="user-name" id="user-name-sidebar">–</div>
-          <div class="user-role" id="user-role-sidebar">–</div>
-        </div>
+        <button type="button" class="sidebar-profile-button" id="nav-my-appearance" onclick="closeSidebar();openMyAppearance()" title="My Profile" aria-label="Open My Profile">
+          <span class="user-avatar" id="user-avatar-sidebar">?</span>
+          <span class="user-info">
+            <span class="user-name" id="user-name-sidebar">–</span>
+            <span class="user-role" id="user-role-sidebar">–</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+        </button>
         <button class="btn btn-ghost btn-sm" onclick="doLogout()" title="Sign out" style="padding:6px;font-size:1rem">⎋</button>
       </div>
     </aside>

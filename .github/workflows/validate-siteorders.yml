@@ -41,3 +41,6 @@ jobs:
 
       - name: Test revision names and normalized SKU
         run: node tests/revisions-quick-material.js
+
+      - name: Test full-screen toggle
+        run: node tests/fullscreen-regression.js

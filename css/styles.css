@@ -783,3 +783,10 @@ tr:hover td {
 
 #so-quick-material-modal [hidden],#so-quick-return[hidden]{display:none!important}
 #so-qm-duplicate,#so-qm-status{color:var(--text2);font-size:.8rem;margin-top:5px}
+
+/* Full-screen toggle is local to the browser, independent of user preferences. */
+.so-fullscreen-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex-shrink:0;border:1px solid var(--border);min-height:36px;color:var(--text2)}
+.so-fullscreen-button[hidden],.so-fullscreen-button [hidden]{display:none!important}
+.so-fullscreen-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.so-fullscreen-button[aria-pressed="true"]{color:var(--accent);background:var(--accent-bg);border-color:var(--accent-border)}
+@media(max-width:720px){.so-fullscreen-button{width:36px;padding:6px}.so-fullscreen-button span{display:none}}

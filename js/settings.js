@@ -84,7 +84,7 @@ async function deleteCategory(id){
 
 
 // DOCUMENT SEQUENCES
-let documentSequenceSettings={material_returns:[],material_requests:[]};
+let documentSequenceSettings={projects:[],people:[]};
 
 function settingsEscape(value){
   return String(value??'')
@@ -120,25 +120,26 @@ async function loadDocumentSequenceSettings(){
   const {data,error}=await sb.rpc('admin_get_shared_document_sequences');
   if(error){projects.textContent=people.textContent=error.message;return;}
   documentSequenceSettings=data;
-  const render=(rows,kind)=>'<p style="font-size:12px;color:var(--text2);margin-bottom:8px">'+(kind==='project'?'Shared project counter for Requests, Returns and Allocations.':'Personal counter follows the issuer across every project and document type.')+' Counters can only move forward.</p><div class="sequence-table-wrap"><table class="sequence-table"><thead><tr><th>'+ (kind==='project'?'Project':'Issuer')+'</th><th>Next number</th><th></th></tr></thead><tbody>'+rows.map(r=>{
+  const render=(rows,kind)=>'<p style="font-size:12px;color:var(--text2);margin-bottom:8px">'+(kind==='project'?'Shared project counter for Requests, Returns and Allocations.':'Personal counter follows the issuer across every project and document type.')+' Counters can only move forward.</p><div class="sequence-table-wrap"><table class="sequence-table"><thead><tr><th>'+ (kind==='project'?'Project':'Issuer')+'</th><th>Current next</th><th>Set next number</th><th></th></tr></thead><tbody>'+rows.map(r=>{
     const key=kind==='project'?r.project_id:r.user_id;
     const label=kind==='project'?r.project_code+' · '+r.project_name:r.name+' · '+r.initials;
-    return '<tr><td>'+settingsEscape(label)+'</td><td><input class="form-input sequence-next-input" id="so-seq-'+kind+'-'+settingsEscape(key)+'" type="number" min="'+Number(r.next_number)+'" step="1" value="'+Number(r.next_number)+'"></td><td><button class="btn btn-secondary btn-sm" data-seq-kind="'+kind+'" data-seq-id="'+settingsEscape(key)+'">Advance</button></td></tr>';
+    return '<tr><td>'+settingsEscape(label)+'</td><td><strong>'+Number(r.next_number)+'</strong></td><td><input class="form-input sequence-next-input" id="so-seq-'+kind+'-'+settingsEscape(key)+'" type="number" min="'+Number(r.next_number)+'" step="1" value="'+Number(r.next_number)+'"></td><td><button class="btn btn-secondary btn-sm" data-seq-kind="'+kind+'" data-seq-id="'+settingsEscape(key)+'">Save</button></td></tr>';
   }).join('')+'</tbody></table></div>';
   projects.innerHTML='<strong>Project sequences</strong>'+render(data.projects||[],'project');
   people.innerHTML='<strong>Personal sequences</strong>'+render(data.people||[],'person');
   [projects,people].forEach(c=>c.querySelectorAll('[data-seq-id]').forEach(b=>b.onclick=()=>advanceSharedDocumentSequence(b.dataset.seqKind,b.dataset.seqId,b)));
 }
 async function advanceSharedDocumentSequence(kind,id,button){
+  if(!isAdminRole()||currentProfile?.status!=='activo'||!['project','person'].includes(kind)||button.disabled)return;
   const input=document.getElementById('so-seq-'+kind+'-'+id);
   const next=Number(input?.value),min=Number(input?.min);
-  if(!Number.isInteger(next)||next<min){setDocumentSequenceStatus('Counters cannot move backwards.',true);return;}
+  if(!Number.isInteger(next)||!Number.isInteger(min)||next<min||next>2147483646){setDocumentSequenceStatus('Enter a valid whole number at or above the current next number.',true);return;}
   if(next===min){setDocumentSequenceStatus('No change.');return;}
-  if(!confirm('Advance this counter to '+next+'? Skipped numbers cannot be restored.'))return;
+  if(!confirm('Set the next '+(kind==='project'?'project':'personal')+' document number to '+next+'? Existing documents will not change. Skipped numbers cannot be restored.'))return;
   button.disabled=true;
   const {error}=await sb.rpc('admin_advance_document_sequence',{p_project_id:kind==='project'?Number(id):null,p_user_id:kind==='person'?id:null,p_next_number:next});
   button.disabled=false;
   if(error){setDocumentSequenceStatus(error.message,true);return;}
   await loadDocumentSequenceSettings();
-  setDocumentSequenceStatus('Counter advanced.');
+  setDocumentSequenceStatus('Next document number saved: '+next+'.');
 }

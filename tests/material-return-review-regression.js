@@ -8,7 +8,7 @@ const elements=new Map();
 function element(id){
   if(!elements.has(id))elements.set(id,{
     style:{display:''},classList:{add(){},remove(){}},value:'',disabled:false,
-    innerHTML:'',textContent:'',add(){},title:''
+    innerHTML:'',textContent:'',add(){},focus(){},select(){},title:''
   });
   return elements.get(id);
 }
@@ -27,7 +27,7 @@ const context={
   document:{getElementById:element,querySelectorAll:()=>[pdfButton]},
   localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
   Option:function(label,value){this.label=label;this.value=value},
-  confirm:()=>confirmations.shift(),setTimeout:()=>1,clearTimeout:()=>{},
+  confirm:()=>confirmations.shift(),setTimeout:()=>1,clearTimeout:()=>{},requestAnimationFrame:fn=>fn(),
   sb:{
     from:()=>({select:()=>({order:()=>({limit:async()=>({data:[],error:null})})})}),
     rpc:async(name)=>{
@@ -57,6 +57,9 @@ async function run(){
   context.removeReturnMaterial(0);
   assert.equal(vm.runInContext('mrState.items.length',context),0,'confirmed removal deletes one line');
   context.addReturnMaterial(7);
+  element('return-material-qty-input').value='1';
+  context.confirmReturnMaterialQuantity();
+  assert.equal(vm.runInContext('mrState.items.length',context),1);
 
   confirmations.push(false);
   await context.submitMaterialReturn();

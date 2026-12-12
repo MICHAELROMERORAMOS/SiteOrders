@@ -138,6 +138,7 @@ function setRoleUI(){
 
   const inventoryPage=document.getElementById('page-admin-materiales');
   if(inventoryPage){
+    const bulkBtn=document.getElementById('bulk-stock-open');if(bulkBtn)bulkBtn.style.display=isAdminRole()?'':'none';
     const categoryBtn=inventoryPage.querySelector('[onclick="openModal(\'modal-category\')"]');
     if(categoryBtn)categoryBtn.style.display=isAdminRole()?'':'none';
   }

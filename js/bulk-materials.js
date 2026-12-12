@@ -5,6 +5,8 @@ const BULK_SAGE=['Company.Name','InvoiceItem.ProductAccountReference','InvoiceIt
 let bulkState=null,historyOffset=0,historyVersion=0;
 const bulkText=v=>String(v??'').trim();
 const bulkSku=v=>bulkText(v).toUpperCase();
+function bulkProjectCode(v){const m=bulkText(v).toUpperCase().match(/^C?(\d{2})[._-](\d{1,3})(?:\b|$)/);return m?'C'+m[1]+'_'+m[2].padStart(2,'0'):'';}
+function bulkAccountGroup(r){return r.source==='sage'?(bulkProjectCode(r.source_account)||r.source_account):r.source_account;}
 function bulkDate(v){
  if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
  if(typeof v==='number'&&v>0&&v<2958466)return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);
@@ -44,7 +46,7 @@ function openBulkMaterials(mode){
  if(!isAdminRole()){alert('Administrator access required.');return;}
  if(bulkState?.busy)return;
  bulkState={mode,parsed:null,key:null,busy:false};
- openWorkflowDialog(mode==='stock'?'Import Stock Inventory':'Import Project Materials','<p style="margin-bottom:12px">'+(mode==='stock'?'Stock quantities replace physical balances. Missing SKUs are retained.':'Import Sage transactions or the project template. No stock or document sequence changes.')+'</p><button class="btn btn-secondary" onclick="downloadBulkTemplate()">Download Excel Template</button><div class="form-group" style="margin-top:12px"><label class="form-label">Excel file (.xlsx)</label><input id="bulk-file" type="file" accept=".xlsx" class="form-input" onchange="readBulkFile(this)"></div>'+(mode==='history'?'<div class="form-group"><label class="form-label">Source account (one group at a time)</label><select class="form-input" id="bulk-account" onchange="renderBulkPreview()"></select></div><div class="form-group"><label class="form-label">Destination project (confirm manually)</label><select class="form-input" id="bulk-project" onchange="renderBulkPreview()"><option value="">Select project</option>'+bulkProjectOptions()+'</select></div>':'')+'<div id="bulk-preview"></div><div id="bulk-status" aria-live="polite"></div>','<button class="btn btn-secondary" onclick="closeModal(\'modal-workflow-v2\')">Close</button><button class="btn btn-primary" id="bulk-commit" onclick="commitBulkMaterials()" disabled>Confirm Import</button>');
+ openWorkflowDialog(mode==='stock'?'Import Stock Inventory':'Import Project Materials','<p style="margin-bottom:12px">'+(mode==='stock'?'Stock quantities replace physical balances. Missing SKUs are retained.':'Import Sage transactions or the project template. No stock or document sequence changes.')+'</p><button class="btn btn-secondary" onclick="downloadBulkTemplate()">Download Excel Template</button><div class="form-group" style="margin-top:12px"><label class="form-label">Excel file (.xlsx)</label><input id="bulk-file" type="file" accept=".xlsx" class="form-input" onchange="readBulkFile(this)"></div>'+(mode==='history'?'<div class="form-group"><label class="form-label">Source project/account (one group at a time)</label><select class="form-input" id="bulk-account" onchange="renderBulkPreview()"></select></div><div class="form-group"><label class="form-label">Destination project (confirm manually)</label><select class="form-input" id="bulk-project" onchange="renderBulkPreview()"><option value="">Select project</option>'+bulkProjectOptions()+'</select></div>':'')+'<div id="bulk-preview"></div><div id="bulk-status" aria-live="polite"></div>','<button class="btn btn-secondary" onclick="closeModal(\'modal-workflow-v2\')">Close</button><button class="btn btn-primary" id="bulk-commit" onclick="commitBulkMaterials()" disabled>Confirm Import</button>');
 }
 async function downloadBulkTemplate(){
  const stock=bulkState?.mode==='stock',headers=stock?BULK_STOCK:BULK_HISTORY;
@@ -64,11 +66,11 @@ async function readBulkFile(input){
   const parsed=bulkReadSheet(w.worksheets[0],state.mode);
   const digest=await crypto.subtle.digest('SHA-256',bytes);if(bulkState!==state||state.readToken!==token||!status.isConnected)return;
   state.key=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');state.parsed=parsed;
-  if(state.mode==='history'){const groups=[...new Set(parsed.rows.map(r=>r.source_account))];document.getElementById('bulk-account').innerHTML=groups.map(g=>'<option value="'+wfEscape(g)+'">'+wfEscape(g||'(No source account)')+'</option>').join('');document.getElementById('bulk-project').value='';}
+  if(state.mode==='history'){const groups=[...new Set(parsed.rows.map(bulkAccountGroup))];document.getElementById('bulk-account').innerHTML=groups.map(g=>'<option value="'+wfEscape(g)+'">'+wfEscape(g||'(No source account)')+' ('+parsed.rows.filter(r=>bulkAccountGroup(r)===g).length+')</option>').join('');document.getElementById('bulk-project').value='';}
   status.textContent='';renderBulkPreview();
  }catch(e){if(state.readToken===token)status.textContent=e.message;}
 }
-function bulkSelected(){if(!bulkState?.parsed)return [];return bulkState.mode==='stock'?bulkState.parsed.rows:bulkState.parsed.rows.filter(r=>r.source_account===document.getElementById('bulk-account').value);}
+function bulkSelected(){if(!bulkState?.parsed)return [];return bulkState.mode==='stock'?bulkState.parsed.rows:bulkState.parsed.rows.filter(r=>bulkAccountGroup(r)===document.getElementById('bulk-account').value);}
 function renderBulkPreview(){
  const state=bulkState;if(!state?.parsed||!document.getElementById('bulk-preview'))return;const p=state.parsed,rows=bulkSelected(),stock=state.mode==='stock';
  const catalogue=new Map(allMaterials.map(m=>[bulkSku(m.id_material),m]));
@@ -77,14 +79,18 @@ function renderBulkPreview(){
  const unknown=rows.filter(r=>!catalogue.has(r.sku)).length;
  const issues=p.errors.length+extra.length;
  const project=stock?true:Number(document.getElementById('bulk-project').value);
- const preview=document.getElementById('bulk-preview');preview.innerHTML='<p><strong>'+rows.length+'</strong> selected rows · '+unknown+' unmatched SKU rows · '+p.excluded.length+' excluded · '+issues+' errors</p><p>'+ (stock?'Existing material metadata is retained; quantities replace stock.':'Unknown SKU rows are retained as history; no unit is invented and no catalogue item is created.')+'</p><div class="table-wrap" style="max-height:300px;overflow:auto"><table><thead><tr><th>Row</th><th>SKU</th><th>Description</th><th>Qty</th></tr></thead><tbody>'+rows.slice(0,30).map(r=>'<tr><td>'+r.row+'</td><td>'+wfEscape(r.sku)+'</td><td>'+wfEscape(r.name||r.description)+'</td><td>'+wfEscape(stock?r.stock:r.quantity)+'</td></tr>').join('')+'</tbody></table></div><p>Preview: first 30 rows.</p>'+p.errors.slice(0,10).map(e=>'<p>Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('')+extra.slice(0,10).map(e=>'<p>Row '+e.row+': check category, name or unit</p>').join('')+p.excluded.slice(0,10).map(e=>'<p>Excluded row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
- document.getElementById('bulk-commit').disabled=state.busy||!rows.length||!!issues||!project;
+ const sourceCode=!stock&&p.sage?bulkProjectCode(document.getElementById('bulk-account').value):'';
+ const matching=sourceCode?allProjects.filter(x=>bulkProjectCode(x.codigo)===sourceCode):[];
+ const mismatch=!!(sourceCode&&project&&bulkProjectCode(allProjects.find(x=>Number(x.id)===project)?.codigo)!==sourceCode);
+ const warning=mismatch?'Selected project code does not match the Sage source.':matching.length>1?'Multiple SiteOrders projects match this Sage code. Confirm the correct destination.':'';
+ const preview=document.getElementById('bulk-preview');preview.innerHTML=(warning?'<p class="wf-alert">'+wfEscape(warning)+'</p>':'')+'<p><strong>'+rows.length+'</strong> selected rows · '+unknown+' unmatched SKU rows · '+p.excluded.length+' excluded · '+issues+' errors</p><p>'+ (stock?'Existing material metadata is retained; quantities replace stock.':'Unknown SKU rows are retained as history; no unit is invented and no catalogue item is created.')+'</p><div class="table-wrap" style="max-height:300px;overflow:auto"><table><thead><tr><th>Row</th><th>SKU</th><th>Description</th><th>Qty</th></tr></thead><tbody>'+rows.slice(0,30).map(r=>'<tr><td>'+r.row+'</td><td>'+wfEscape(r.sku)+'</td><td>'+wfEscape(r.name||r.description)+'</td><td>'+wfEscape(stock?r.stock:r.quantity)+'</td></tr>').join('')+'</tbody></table></div><p>Preview: first 30 rows.</p>'+p.errors.slice(0,10).map(e=>'<p>Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('')+extra.slice(0,10).map(e=>'<p>Row '+e.row+': check category, name or unit</p>').join('')+p.excluded.slice(0,10).map(e=>'<p>Excluded row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
+ document.getElementById('bulk-commit').disabled=state.busy||!rows.length||!!issues||!project||mismatch;
 }
 async function commitBulkMaterials(){
  const state=bulkState,button=document.getElementById('bulk-commit'),status=document.getElementById('bulk-status');if(!state||state.busy||button.disabled||!isAdminRole())return;
  const rows=bulkSelected().map(({row,...r})=>r),stock=state.mode==='stock',project=stock?null:Number(document.getElementById('bulk-project').value);
  const destination=stock?'warehouse stock':allProjects.find(p=>Number(p.id)===project)?.nombre;
- if(!confirm('Import '+rows.length+' rows into '+destination+'? '+(stock?'Stock will be replaced.':'Historical transactions do not change stock.')))return;
+ if(!confirm('Import '+rows.length+' rows into '+destination+(stock?'':' from '+document.getElementById('bulk-account').value)+'? '+(stock?'Stock will be replaced.':'Historical transactions do not change stock.')))return;
  state.busy=true;button.disabled=true;const controls=['bulk-file','bulk-account','bulk-project'].map(id=>document.getElementById(id)).filter(Boolean);controls.forEach(e=>e.disabled=true);
  let inserted=0,skipped=0;
  try{
@@ -100,13 +106,15 @@ async function commitBulkMaterials(){
 function openHistoricalMaterials(){
  if(!isAdminRole()&&!isSupervisorRole()&&!isStoreRole())return;
  historyOffset=0;
- openWorkflowDialog('Historical Transactions','<p>Imported accounting/transaction records, not confirmed physical deliveries.</p><div class="so-doc-filters"><select id="history-project" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="">Select project</option>'+bulkProjectOptions()+'</select><input id="history-sku" class="form-input" placeholder="Exact SKU" onchange="loadHistoricalMaterials(true)"></div><div id="history-result"></div>','<button class="btn btn-secondary" onclick="openProjectDocuments()">Back</button>');
+ openWorkflowDialog('Historical Transactions','<p>Imported accounting/transaction records, not confirmed physical deliveries.</p><div class="so-doc-filters"><select id="history-project" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="">Select project</option>'+bulkProjectOptions()+'</select><input id="history-sku" class="form-input" placeholder="Exact SKU" onchange="loadHistoricalMaterials(true)"><select id="history-mode" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="transactions">Transactions</option><option value="summary">Net quantities by SKU</option></select></div><div id="history-result"></div>','<button class="btn btn-secondary" onclick="openProjectDocuments()">Back</button>');
  const el=document.getElementById('history-project');el.value=soDocumentProject;if(el.value)loadHistoricalMaterials();
 }
 async function loadHistoricalMaterials(reset=false){
  if(reset)historyOffset=0;const version=++historyVersion,project=Number(document.getElementById('history-project').value),sku=bulkSku(document.getElementById('history-sku').value),el=document.getElementById('history-result');if(!project){el.textContent='Select project';return;}
- let q=sb.from('project_material_history').select('id,transaction_date,reference,company,sku,description,quantity,unit').eq('project_id',project);if(sku)q=q.eq('sku',sku);
- const {data,error}=await q.order('transaction_date',{ascending:false}).order('id',{ascending:false}).range(historyOffset,historyOffset+25);
+ const summary=document.getElementById('history-mode').value==='summary';
+ let q=sb.from(summary?'project_material_history_summary':'project_material_history').select(summary?'sku,description,unit,positive_quantity,negative_quantity,net_quantity':'id,transaction_date,reference,company,sku,description,quantity,unit').eq('project_id',project);if(sku)q=q.eq('sku',sku);
+ q=summary?q.order('sku').order('unit',{nullsFirst:true}):q.order('transaction_date',{ascending:false}).order('id',{ascending:false});
+ const {data,error}=await q.range(historyOffset,historyOffset+25);
  if(!el.isConnected||version!==historyVersion)return;if(error){el.textContent=error.message;return;}
- el.innerHTML='<div class="table-wrap"><table><thead><tr><th>Date</th><th>Ref.</th><th>Company</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th></tr></thead><tbody>'+data.slice(0,25).map(r=>'<tr>'+[r.transaction_date,r.reference,r.company,r.sku,r.description,r.quantity,r.unit||'—'].map(v=>'<td>'+wfEscape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="so-doc-pager"><button class="btn btn-secondary" '+(historyOffset?'':'disabled')+' onclick="historyOffset=Math.max(0,historyOffset-25);loadHistoricalMaterials()">Previous</button><span>Page '+(historyOffset/25+1)+'</span><button class="btn btn-secondary" '+(data.length>25?'':'disabled')+' onclick="historyOffset+=25;loadHistoricalMaterials()">Next</button></div>';
+ el.innerHTML='<div class="table-wrap"><table><thead><tr>'+(summary?['SKU','Description','Unit','Positive','Negative','Net']:['Date','Ref.','Company','SKU','Description','Qty','Unit']).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+data.slice(0,25).map(r=>'<tr>'+(summary?[r.sku,r.description,r.unit||'—',r.positive_quantity,r.negative_quantity,r.net_quantity]:[r.transaction_date,r.reference,r.company,r.sku,r.description,r.quantity,r.unit||'—']).map(v=>'<td>'+wfEscape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="so-doc-pager"><button class="btn btn-secondary" '+(historyOffset?'':'disabled')+' onclick="historyOffset=Math.max(0,historyOffset-25);loadHistoricalMaterials()">Previous</button><span>Page '+(historyOffset/25+1)+'</span><button class="btn btn-secondary" '+(data.length>25?'':'disabled')+' onclick="historyOffset+=25;loadHistoricalMaterials()">Next</button></div>';
 }

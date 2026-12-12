@@ -358,7 +358,7 @@
         <div class="page" id="page-admin-materiales">
           <div style="margin-bottom:14px;display:flex;justify-content:flex-end;gap:9px">
             <button class="btn btn-secondary" onclick="openModal('modal-category')">+ Category</button>
-            <button class="btn btn-secondary" onclick="openBulkMaterials('stock')">Import Stock Excel</button><button class="btn btn-primary" onclick="openMaterialModal()">+ New Material</button>
+            <button class="btn btn-secondary" id="bulk-stock-open" onclick="openBulkMaterials('stock')">Import Stock Excel</button><button class="btn btn-primary" onclick="openMaterialModal()">+ New Material</button>
           </div>
           <div class="filter-bar">
             <input type="text" class="search-input" id="search-admin-mat" placeholder="Search materials..." oninput="filterAdminMaterials()">
@@ -646,18 +646,18 @@
 <script src="./js/state.js?v=2"></script>
 <script src="./js/core.js"></script>
 <script src="./js/settings.js?v=32"></script>
-<script src="./js/projects-data.js?v=32"></script>
+<script src="./js/projects-data.js?v=36"></script>
 <script src="./js/auth.js"></script>
 <script src="./js/navigation.js"></script>
 <script src="./js/orders.js"></script>
-<script src="./js/materials.js?v=2"></script>
+<script src="./js/materials.js?v=36"></script>
 <script src="./js/users.js?v=31"></script>
 <script src="./js/projects-admin.js?v=32"></script>
 <script src="./js/documents.js?v=34"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
 <script src="./js/ui.js?v=3"></script>
 <script src="./js/permissions.js?v=30"></script>
-<script src="./js/workflow-v2.js?v=32"></script>
+<script src="./js/workflow-v2.js?v=36"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
@@ -682,6 +682,6 @@
 </div>
 <script src="./js/quick-material.js?v=2"></script>
 <script src="./js/fullscreen.js?v=1"></script>
-<script src="./js/bulk-materials.js?v=1"></script>
+<script src="./js/bulk-materials.js?v=36"></script>
 </body>
 </html>

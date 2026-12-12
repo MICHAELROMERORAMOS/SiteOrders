@@ -20,6 +20,15 @@ create policy so_history_read on public.project_material_history for select to a
 );
 create index so_history_project_date on public.project_material_history(project_id,transaction_date desc,id desc);
 create index so_history_project_sku on public.project_material_history(project_id,sku);
+create view public.project_material_history_summary with (security_invoker=true) as
+select project_id,sku,unit,max(description) as description,
+ coalesce(sum(quantity) filter(where quantity>0),0) as positive_quantity,
+ coalesce(sum(quantity) filter(where quantity<0),0) as negative_quantity,
+ sum(quantity) as net_quantity
+from public.project_material_history group by project_id,sku,unit;
+revoke all on public.project_material_history_summary from public,anon,authenticated;
+grant select on public.project_material_history_summary to authenticated;
+create unique index so_history_sage_unique_source on public.project_material_history(fingerprint,occurrence) where source='sage';
 create table material_request_private.stock_import_batches(
  file_key text not null, batch_no integer not null, applied_by uuid not null, applied_at timestamptz not null default now(),
  payload_hash text not null, primary key(file_key,batch_no)
@@ -35,12 +44,20 @@ begin
  if p_rows is null or jsonb_typeof(p_rows)<>'array' then raise exception 'Invalid rows';end if;
  if jsonb_array_length(p_rows) not between 1 and 250 then raise exception '1–250 rows per batch';end if;
  if exists(select 1 from jsonb_to_recordset(p_rows) as x(source text,company text,source_account text,reference text,transaction_date date,sku text,description text,unit text,quantity numeric,occurrence integer,remarks text) where source is null or source not in ('sage','template') or nullif(btrim(reference),'') is null or transaction_date is null or nullif(btrim(sku),'') is null or btrim(sku)='...' or upper(btrim(sku)) in ('LAB1','LAB2') or nullif(btrim(description),'') is null or quantity is null or quantity=0 or occurrence is null or occurrence<1 or length(sku)>150 or length(description)>2000) then raise exception 'Invalid history row';end if;
+ if exists(select 1 from jsonb_to_recordset(p_rows) x(source text,source_account text) join public.proyectos p on p.id=p_project where x.source='sage' and upper(btrim(x.source_account)) ~ '^C?[0-9]{2}[._-][0-9]{1,3}([[:space:]]|$)' and regexp_replace(substring(upper(btrim(x.source_account)) from '^C?[0-9]{2}[._-][0-9]{1,3}'),'[C._-]','','g') <> regexp_replace(upper(btrim(p.codigo)),'[C._-]','','g')) then raise exception 'Destination project code does not match Sage';end if;
+ -- Preserve a Sage project group in one destination, including when a duplicate SiteOrders code exists.
+ perform pg_advisory_xact_lock(hashtext('siteorders-history-import'));
+ if exists(select 1 from jsonb_to_recordset(p_rows) x(source text,source_account text)
+ join public.project_material_history h on h.source='sage' and h.project_id<>p_project and
+ regexp_replace(substring(upper(btrim(h.source_account)) from '^C?[0-9]{2}[._-][0-9]{1,3}'),'[C._-]','','g') =
+ regexp_replace(substring(upper(btrim(x.source_account)) from '^C?[0-9]{2}[._-][0-9]{1,3}'),'[C._-]','','g')
+ where x.source='sage') then raise exception 'This Sage project already has a different destination in SiteOrders';end if;
  insert into public.project_material_history(project_id,source,company,source_account,reference,transaction_date,sku,description,unit,quantity,occurrence,fingerprint,imported_by,remarks)
  select p_project,x.source,coalesce(x.company,''),coalesce(x.source_account,''),btrim(x.reference),x.transaction_date,upper(btrim(x.sku)),btrim(x.description),coalesce(nullif(btrim(x.unit),''),m.unidad_medida),x.quantity,x.occurrence,
  md5(jsonb_build_array(x.source,lower(btrim(coalesce(x.company,''))),lower(btrim(coalesce(x.source_account,''))),btrim(x.reference),x.transaction_date,upper(btrim(x.sku)),btrim(x.description),trim_scale(x.quantity),coalesce(x.remarks,''))::text),auth.uid(),x.remarks
  from jsonb_to_recordset(p_rows) as x(source text,company text,source_account text,reference text,transaction_date date,sku text,description text,unit text,quantity numeric,occurrence integer,remarks text)
  left join public.materiales m on lower(btrim(m.id_material))=lower(btrim(x.sku))
- on conflict(project_id,fingerprint,occurrence) do nothing;
+ on conflict do nothing;
  get diagnostics n=row_count;
  return jsonb_build_object('inserted',n,'skipped',jsonb_array_length(p_rows)-n);
 end $$;

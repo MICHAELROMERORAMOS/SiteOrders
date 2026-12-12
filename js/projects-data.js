@@ -30,8 +30,10 @@ function populateProjectSelects(){
 }
 
 async function loadMaterials(){
-  const{data}=await sb.from('materiales').select('*, categorias(nombre, icono)').order('nombre');
-  allMaterials=data||[];
+  // PostgREST defaults to a 1,000-row cap. Retrieve the catalogue in bounded pages.
+  const materials=[];const page=500;
+  for(let offset=0;;offset+=page){const {data,error}=await sb.from('materiales').select('*, categorias(nombre, icono)').order('nombre').order('id').range(offset,offset+page-1);if(error)throw error;materials.push(...(data||[]));if(!data||data.length<page)break;}
+  allMaterials=materials;
   renderCatalog();
   renderAdminMaterials();
   renderNewOrderMaterials();

@@ -42,6 +42,7 @@ function renderAdminMaterials(){
       <td><div style="font-weight:500">${m.nombre}</div><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${m.id_material||''}</div></td>
       <td>${m.categorias?`<span class="badge badge-gray" style="font-size:10px">${m.categorias.icono||''} ${m.categorias.nombre}</span>`:'–'}</td>
       <td style="font-size:12px;color:var(--text2)">${m.unidad_medida||'–'}</td>
+      <td style="font-variant-numeric:tabular-nums">${Number(m.stock_actual)||0}</td><td style="font-variant-numeric:tabular-nums">${Number(m.stock_minimo)||0}</td>
       <td style="font-size:12px;color:var(--text2)">${m.descripcion?m.descripcion.slice(0,45)+(m.descripcion.length>45?'…':''):'–'}</td>
       <td><div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-secondary btn-sm" onclick='editMaterial(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
@@ -50,7 +51,7 @@ function renderAdminMaterials(){
       </div></td>
     </tr>`;
   }).join('');
-  c.innerHTML=`<div class="table-wrap"><table><thead><tr><th></th><th>Material</th><th>Category</th><th>Unit</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  c.innerHTML=`<div class="table-wrap"><table><thead><tr><th></th><th>Material</th><th>Category</th><th>Unit</th><th>Stock</th><th>Min. Stock</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`
     +renderPaginator(adminMatPage,totalPages,'adminMatPage','renderAdminMaterials','admin-materials-list');
 }
 

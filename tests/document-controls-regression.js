@@ -29,6 +29,14 @@ assert.equal(vm.runInContext('soRevision(1)',context),'R01');
 assert.equal(vm.runInContext('soRevision(12)',context),'R12');
 console.log('Theme and revision checks passed.');
 
+context.currentProfile={role:'encargado',status:'activo',document_authorized:true,document_theme:'midnight',document_font_size:'large'};
+assert.equal(vm.runInContext('workflowProjectAllowed(1)',context),true);
+assert.equal(vm.runInContext('workflowProjectAllowed(2)',context),false);
+vm.runInContext('applySavedAppearance()',context);
+assert.equal(context.document.documentElement.dataset.soTheme,'midnight');
+assert.equal(context.document.documentElement.dataset.soFont,'large');
+console.log('Installer project scope and dark theme checks passed.');
+
 async function testSequenceEditor(){
   const elements=new Map();
   const element=id=>{
@@ -72,10 +80,3 @@ async function testSequenceEditor(){
 }
 testSequenceEditor().catch(error=>{console.error(error);process.exitCode=1;});
 
-context.currentProfile={role:'encargado',status:'activo',document_authorized:true,document_theme:'midnight',document_font_size:'large'};
-assert.equal(vm.runInContext('workflowProjectAllowed(1)',context),true);
-assert.equal(vm.runInContext('workflowProjectAllowed(2)',context),false);
-vm.runInContext('applySavedAppearance()',context);
-assert.equal(context.document.documentElement.dataset.soTheme,'midnight');
-assert.equal(context.document.documentElement.dataset.soFont,'large');
-console.log('Installer project scope and dark theme checks passed.');

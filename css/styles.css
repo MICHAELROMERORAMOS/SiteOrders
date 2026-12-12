@@ -522,7 +522,7 @@ body {
 
 .form-input,
 .search-input {
-  background-color: #ffffff;
+  background-color: var(--bg2);
 }
 
 .form-input:hover,
@@ -548,7 +548,7 @@ body {
 }
 
 tr:hover td {
-  background: #f8fafc;
+  background: var(--bg3);
 }
 
 .material-card:hover,
@@ -559,7 +559,7 @@ tr:hover td {
 #auth-screen {
   background:
     radial-gradient(ellipse 60% 40% at 50% -10%, rgba(231,102,30,0.10) 0%, transparent 70%),
-    linear-gradient(180deg, #f8fafc 0%, #eef3f7 100%);
+    linear-gradient(180deg, var(--bg3) 0%, var(--bg4) 100%);
 }
 
 ::selection {
@@ -763,3 +763,11 @@ tr:hover td {
 :root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) select.form-input{appearance:auto;background-image:none;padding-right:13px}
 :root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .return-editor-body{background:var(--bg2)}
 .so-team-member{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px}
+
+/* Keep project actions visible when the font size or browser zoom increases. */
+#modal-project .modal{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);overflow:hidden}
+#modal-project .modal-body{overflow-y:auto;min-height:0}
+#modal-project .modal-header,#modal-project .modal-footer{flex-shrink:0;background:var(--bg2)}
+#modal-project .modal-footer{flex-wrap:wrap}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .search-input{color:var(--text);background:var(--bg3)}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .form-input:focus,:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .search-input:focus{box-shadow:0 0 0 3px var(--accent-bg)}

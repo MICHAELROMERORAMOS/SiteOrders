@@ -5,6 +5,8 @@ on:
     branches:
       - feature/order-workflow-v2
       - feature/document-controls
+      - feature/project-teams-appearance
+      - main
   pull_request:
     branches:
       - main

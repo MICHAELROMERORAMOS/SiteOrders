@@ -40,6 +40,7 @@ const context={
   }
 };
 vm.createContext(context);
+vm.runInContext('var workflowProjectIds=new Set([2]);',context);
 vm.runInContext(fs.readFileSync('js/permissions.js','utf8'),context);
 vm.runInContext(fs.readFileSync('js/material-returns.js','utf8'),context,{filename:'material-returns.js'});
 vm.runInContext('mrState.current='+JSON.stringify(draft)+';mrState.items=[{material_id:7,quantity:2,sku_snapshot:"SKU-7",description_snapshot:"Copper pipe",unit_snapshot:"m"}]',context);

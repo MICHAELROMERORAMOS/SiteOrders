@@ -22,6 +22,7 @@ function renderProjects(){
 
 function openProjectModal(){
   editingProjectId=null;
+  document.getElementById('proj-team-button').style.display='none';
   document.getElementById('modal-project-title').textContent='New Site / Project';
   ['proj-name','proj-code','proj-address','proj-manager','proj-desc'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('proj-status').value='activo';
@@ -30,6 +31,7 @@ function openProjectModal(){
 
 function editProject(proj){
   editingProjectId=proj.id;
+  document.getElementById('proj-team-button').style.display='';
   document.getElementById('modal-project-title').textContent='Edit Site';
   document.getElementById('proj-name').value=proj.nombre||'';
   document.getElementById('proj-code').value=proj.codigo||'';

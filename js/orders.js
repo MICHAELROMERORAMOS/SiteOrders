@@ -755,16 +755,16 @@ function renderNewOrderMaterials(){
   const cards=paged.map(m=>{
     const selected=orderItems.find(i=>String(i.material_id)===String(m.id));
     const imgEl=m.imagen_url
-      ? `<img src="${m.imagen_url}" class="material-card-img" style="display:block;object-fit:contain;padding:6px" alt="${m.nombre}">`
+      ? `<img src="${m.imagen_url}" class="material-card-img" style="display:block;object-fit:contain;padding:6px" alt="${escapeOrderText(m.nombre)}">`
       : `<div class="material-card-img">${m.categorias?.icono||'📦'}</div>`;
     const selectedBadge=selected
-      ? `<div style="margin-top:6px"><span class="badge badge-orange">Added: ${selected.cantidad} ${m.unidad_medida||''}</span></div>`
+      ? `<div style="margin-top:6px"><span class="badge badge-orange">Added: ${selected.cantidad} ${escapeOrderText(m.unidad_medida||'')}</span></div>`
       : '';
     return `<div class="material-card selectable" onclick="openOrderItemModal(${m.id})">
         ${imgEl}
         <div class="material-card-body">
-          <div class="material-card-id">${m.id_material||''}</div>
-          <div class="material-card-name">${m.nombre}</div>
+          <div class="material-card-id">${escapeOrderText(m.id_material||'')}</div>
+          <div class="material-card-name">${escapeOrderText(m.nombre)}</div>
           ${m.categorias ? `<div style="margin-bottom:5px"><span class="badge badge-gray" style="font-size:10px">${m.categorias.icono||''} ${m.categorias.nombre}</span></div>` : ''}
           ${selectedBadge}
           <div style="margin-top:10px">
@@ -790,7 +790,7 @@ function openOrderItemModal(materialId){
   document.getElementById('order-item-modal-code').textContent=material.id_material||'';
   document.getElementById('order-item-modal-meta').innerHTML=`
   ${material.categorias ? `<span class="badge badge-gray">${material.categorias.icono||''} ${material.categorias.nombre}</span>` : ''}
-  <span class="order-unit-highlight">${material.unidad_medida||'unit'}</span>
+  <span class="order-unit-highlight">${escapeOrderText(material.unidad_medida||'unit')}</span>
 `;
 
   document.getElementById('order-item-modal-qty').value=existing?.cantidad ?? '';

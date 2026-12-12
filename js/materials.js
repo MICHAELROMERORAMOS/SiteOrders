@@ -12,12 +12,12 @@ if(!filtered.length){grid.innerHTML='<div class="empty-state" style="grid-column
   if(catalogPage>totalPages)catalogPage=totalPages;
   const paged=filtered.slice((catalogPage-1)*PAGE_SIZE, catalogPage*PAGE_SIZE);
   const cards=paged.map(m=>{
-    const imgEl=m.imagen_url?`<img src="${m.imagen_url}" class="material-card-img" style="display:block;object-fit:contain;padding:6px" alt="${m.nombre}">`:`<div class="material-card-img">${m.categorias?.icono||'📦'}</div>`;
+    const imgEl=m.imagen_url?`<img src="${m.imagen_url}" class="material-card-img" style="display:block;object-fit:contain;padding:6px" alt="${escapeOrderText(m.nombre)}">`:`<div class="material-card-img">${m.categorias?.icono||'📦'}</div>`;
     return`<div class="material-card">${imgEl}<div class="material-card-body">
-      <div class="material-card-id">${m.id_material||''}</div>
-      <div class="material-card-name">${m.nombre}</div>
+      <div class="material-card-id">${escapeOrderText(m.id_material||'')}</div>
+      <div class="material-card-name">${escapeOrderText(m.nombre)}</div>
       ${m.categorias?`<div style="margin-bottom:5px"><span class="badge badge-gray" style="font-size:10px">${m.categorias.icono||''} ${m.categorias.nombre}</span></div>`:''}
-      ${m.descripcion?`<div style="font-size:11px;color:var(--text2);margin-top:4px">${m.descripcion.slice(0,60)}${m.descripcion.length>60?'…':''}</div>`:''}
+      ${m.descripcion?`<div style="font-size:11px;color:var(--text2);margin-top:4px">${escapeOrderText(m.descripcion.slice(0,60))}${m.descripcion.length>60?'…':''}</div>`:''}
     </div></div>`;
   }).join('');
 grid.innerHTML=cards;
@@ -39,11 +39,11 @@ function renderAdminMaterials(){
     const imgEl=m.imagen_url?`<img src="${m.imagen_url}" style="width:34px;height:34px;object-fit:cover;border-radius:6px">`:`<div style="width:34px;height:34px;background:var(--bg4);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px">${m.categorias?.icono||'📦'}</div>`;
     return`<tr>
       <td>${imgEl}</td>
-      <td><div style="font-weight:500">${m.nombre}</div><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${m.id_material||''}</div></td>
+      <td><div style="font-weight:500">${escapeOrderText(m.nombre)}</div><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${escapeOrderText(m.id_material||'')}</div></td>
       <td>${m.categorias?`<span class="badge badge-gray" style="font-size:10px">${m.categorias.icono||''} ${m.categorias.nombre}</span>`:'–'}</td>
-      <td style="font-size:12px;color:var(--text2)">${m.unidad_medida||'–'}</td>
+      <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.unidad_medida||'–')}</td>
       <td style="font-variant-numeric:tabular-nums">${Number(m.stock_actual)||0}</td><td style="font-variant-numeric:tabular-nums">${Number(m.stock_minimo)||0}</td>
-      <td style="font-size:12px;color:var(--text2)">${m.descripcion?m.descripcion.slice(0,45)+(m.descripcion.length>45?'…':''):'–'}</td>
+      <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.descripcion?m.descripcion.slice(0,45)+(m.descripcion.length>45?'…':''):'–')}</td>
       <td><div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-secondary btn-sm" onclick='editMaterial(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
         <button class="btn btn-secondary btn-sm" ${!m.imagen_url?'disabled':''} onclick="openShareImageModal(${m.id})">Similar Products</button>

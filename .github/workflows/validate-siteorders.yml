@@ -10,6 +10,7 @@ on:
       - feature/revisions-quick-material
       - feature/bulk-material-import
       - feature/corporate-document-import
+      - feature/import-catalog-materials
       - main
   pull_request:
     branches:
@@ -54,7 +55,7 @@ jobs:
         run: node tests/document-excel-import.js
 
       - name: Test real corporate Excel template round trip
-        if: github.ref == 'refs/heads/feature/corporate-document-import'
+        if: github.ref == 'refs/heads/feature/corporate-document-import' || github.ref == 'refs/heads/feature/import-catalog-materials'
         shell: bash
         run: |
           set -euo pipefail

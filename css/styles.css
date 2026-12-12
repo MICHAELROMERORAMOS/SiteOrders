@@ -807,3 +807,24 @@ tr:hover td {
 @media(max-width:700px){#modal-workflow-v2.so-workspace{padding:9px}#modal-workflow-v2.so-workspace>.modal{width:calc(100vw - 18px);max-height:96vh}#modal-workflow-v2.so-workspace .modal-body{padding:16px}}
 
 #so-document-import-modal [hidden]{display:none!important}.so-import-new{color:var(--accent);font-weight:600}.so-import-options{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.so-import-options>div{flex:1;min-width:160px}
+
+/* Integrated project register and a collapsible desktop sidebar. */
+.so-top-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.so-top-title{min-width:0}
+.hamburger-btn{display:flex;align-items:center;justify-content:center;color:var(--text);min-width:36px}
+.hamburger-btn:hover{border-color:var(--accent);color:var(--accent)}
+.hamburger-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main-content{min-width:0}
+.so-project-documents-card{min-width:0}
+.so-project-documents-card .card-header{gap:12px;align-items:flex-start;flex-wrap:wrap}
+.so-project-page-actions,.so-project-page-actions>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.so-project-documents-card .table-wrap{overflow-x:auto}
+.so-project-documents-card .table-wrap table{min-width:650px}
+@media(min-width:769px){
+ .sidebar{transition:transform .2s ease}
+ .main-content{transition:margin-left .2s ease}
+ :root.so-sidebar-collapsed .sidebar{transform:translateX(-100%);visibility:hidden}
+ :root.so-sidebar-collapsed .main-content{margin-left:0}
+}
+@media(max-width:768px){.so-top-heading{gap:8px}.so-project-documents-card .card-header{flex-direction:column;align-items:stretch}}
+@media(prefers-reduced-motion:reduce){.sidebar,.main-content{transition:none!important}}

@@ -59,6 +59,7 @@ function canAccessWorkflowPage(page){
   if(page==='pedidos')return !isStoreRole();
   if(page==='nuevo-pedido')return canCreateOrder();
   if(page==='material-returns')return canCreateOrder();
+  if(page==='project-documents')return currentProfile?.status==='activo';
   if(page==='return-branding')return isAdminRole();
   if(page==='admin-pedidos')return canSeeManagedOrders();
   if(page==='admin-materiales')return canManageInventory();

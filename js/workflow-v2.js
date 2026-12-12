@@ -192,6 +192,7 @@ const WORKFLOW_PAGE_META={
   pedidos:['My Orders','Orders requested for me'],
   'nuevo-pedido':['New Order','Submit a material request'],
   'material-returns':['Material Returns','Save and edit return lists'],
+  'project-documents':['Project Documents','Requests, returns and allocations by project'],
   'return-branding':['Company Branding','Company name and logo for document PDFs'],
   materiales:['Material Catalog','Browse available materials'],
   'admin-pedidos':['Orders','Workflow and material requests'],
@@ -217,6 +218,7 @@ function navigateTo(page){
   else if(page==='pedidos')loadMyOrders();
   else if(page==='nuevo-pedido')initNewOrder();
   else if(page==='material-returns')loadMaterialReturnsPage();
+  else if(page==='project-documents')renderProjectDocumentsPage();
   else if(page==='return-branding')loadReturnBranding();
   else if(page==='materiales')renderCatalog();
   else if(page==='admin-pedidos')loadAllOrders();

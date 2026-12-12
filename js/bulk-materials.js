@@ -108,14 +108,14 @@ async function commitBulkMaterials(){
 }
 function openHistoricalMaterials(){
  if(!isAdminRole()&&!isSupervisorRole()&&!isStoreRole())return;
- historyOffset=0;
- openWorkflowDialog('Historical Transactions','<p>Imported accounting/transaction records, not confirmed physical deliveries.</p><div class="so-doc-filters"><select id="history-project" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="">Select project</option>'+bulkProjectOptions()+'</select><input id="history-sku" class="form-input" placeholder="Search SKU or description" maxlength="100" oninput="scheduleHistorySearch()" onkeydown="if(event.key===\'Enter\'){clearTimeout(historySearchTimer);loadHistoricalMaterials(true);}"><select id="history-mode" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="transactions">Transactions</option><option value="summary">Net quantities by SKU</option></select></div><div id="history-result"></div>','<button class="btn btn-secondary" onclick="openProjectDocuments()">Back</button>');
- setWorkflowWorkspace();
+ if(currentPage!=='project-documents')return;
+ historyOffset=0;historyVersion++;soDocRequest++;
+ setProjectDocumentsPage('Historical Transactions','Imported accounting/transaction records, not confirmed physical deliveries.','<div class="so-doc-filters"><select id="history-project" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="">Select project</option>'+bulkProjectOptions()+'</select><input id="history-sku" class="form-input" placeholder="Search SKU or description" maxlength="100" oninput="scheduleHistorySearch()" onkeydown="if(event.key===\'Enter\'){clearTimeout(historySearchTimer);loadHistoricalMaterials(true);}"><select id="history-mode" class="form-input" onchange="loadHistoricalMaterials(true)"><option value="transactions">Transactions</option><option value="summary">Net quantities by SKU</option></select></div><div id="history-result"></div>','<button class="btn btn-secondary" onclick="openProjectDocuments()">Back to Project Documents</button>');
  const el=document.getElementById('history-project');el.value=soDocumentProject;if(el.value)loadHistoricalMaterials();
 }
 function scheduleHistorySearch(){
  clearTimeout(historySearchTimer);historyVersion++;
- historySearchTimer=setTimeout(()=>{if(document.getElementById('history-result'))loadHistoricalMaterials(true);},350);
+ historySearchTimer=setTimeout(()=>{if(currentPage==='project-documents'&&document.getElementById('history-result'))loadHistoricalMaterials(true);},350);
 }
 // Quoted PostgREST filter value; escape SQL LIKE wildcards and quoted-filter grammar.
 function historySearchFilter(value){
@@ -131,7 +131,7 @@ async function loadHistoricalMaterials(reset=false){
  let q=sb.from(summary?'project_material_history_summary':'project_material_history').select(summary?'sku,description,unit,positive_quantity,negative_quantity,net_quantity':'id,transaction_date,reference,company,sku,description,quantity,unit').eq('project_id',project);const filter=historySearchFilter(term);if(filter)q=q.or(filter);
  q=summary?q.order('sku').order('unit',{nullsFirst:true}):q.order('transaction_date',{ascending:false}).order('id',{ascending:false});
  const {data,error}=await q.range(historyOffset,historyOffset+25);
- if(!el.isConnected||version!==historyVersion)return;if(error){el.textContent=error.message;return;}
+ if(!el.isConnected||version!==historyVersion||currentPage!=='project-documents')return;if(error){el.textContent=error.message;return;}
  if(!data.length){el.innerHTML='<div class="empty-state"><div class="empty-text">No matching transactions.</div></div>'+(historyOffset?'<button class="btn btn-secondary" onclick="loadHistoricalMaterials(true)">First page</button>':'');return;}
  el.innerHTML='<div class="table-wrap"><table><thead><tr>'+(summary?['SKU','Description','Unit','Positive','Negative','Net']:['Date','Ref.','Company','SKU','Description','Qty','Unit']).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+data.slice(0,25).map(r=>'<tr>'+(summary?[r.sku,r.description,r.unit||'—',r.positive_quantity,r.negative_quantity,r.net_quantity]:[r.transaction_date,r.reference,r.company,r.sku,r.description,r.quantity,r.unit||'—']).map(v=>'<td>'+wfEscape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="so-doc-pager"><button class="btn btn-secondary" '+(historyOffset?'':'disabled')+' onclick="historyOffset=Math.max(0,historyOffset-25);loadHistoricalMaterials()">Previous</button><span>Page '+(historyOffset/25+1)+'</span><button class="btn btn-secondary" '+(data.length>25?'':'disabled')+' onclick="historyOffset+=25;loadHistoricalMaterials()">Next</button></div>';
 }

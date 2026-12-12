@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+function element(){const classes=new Set();return {style:{},attrs:{},classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x),toggle(x,v){if(v===undefined)v=!classes.has(x);v?classes.add(x):classes.delete(x);return v;}},setAttribute(k,v){this.attrs[k]=v;}};}
+const nodes=Object.fromEntries(['app-sidebar','sidebar-overlay','hamburger-btn','so-sidebar-arrow','so-project-page-title','so-project-page-subtitle','so-project-page-body','so-project-page-actions','modal-workflow-v2','so-doc-project','so-doc-type','so-doc-status','so-doc-search'].map(x=>[x,element()]));
+const root=element(),storage={},media={matches:false,addEventListener(n,f){this.listener=f;}},document={documentElement:root,getElementById:id=>nodes[id],addEventListener(){}};
+const ctx={document,window:{matchMedia:()=>media},localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},clearTimeout,currentUser:{id:'test'},currentProfile:{status:'activo'},allProjects:[{id:1,codigo:'C26_13',nombre:'BOV NADUR'}],workflowProjectAllowed:()=>true,isAdminRole:()=>true,isSupervisorRole:()=>false,isStoreRole:()=>false,wfEscape:String,formatProjectLabel:(c,n)=>c+' - '+n,navigateTo:p=>ctx.route=p};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/ui.js','utf8'),ctx);
+assert.equal(nodes['hamburger-btn'].attrs['aria-expanded'],'true');ctx.toggleSidebar();assert.ok(root.classList.contains('so-sidebar-collapsed'));assert.equal(nodes['app-sidebar'].inert,true);assert.equal(storage['siteorders:sidebarCollapsed'],'1');
+ctx.closeSidebar();assert.equal(nodes['hamburger-btn'].attrs['aria-expanded'],'false');ctx.toggleSidebar();assert.equal(nodes['app-sidebar'].inert,false);
+media.matches=true;media.listener();assert.equal(nodes['app-sidebar'].inert,true);ctx.toggleSidebar();assert.equal(nodes['sidebar-overlay'].style.display,'block');ctx.closeSidebar();assert.equal(nodes['sidebar-overlay'].style.display,'none');media.matches=false;media.listener();assert.equal(nodes['app-sidebar'].inert,false);
+vm.runInContext(fs.readFileSync('js/project-documents.js','utf8'),ctx);ctx.openProjectDocuments();assert.equal(ctx.route,'project-documents');ctx.renderProjectDocumentsPage();assert.match(nodes['so-project-page-body'].innerHTML,/so-doc-project/);assert.match(nodes['so-project-page-actions'].innerHTML,/Import Project Materials/);
+const html=fs.readFileSync('index.html','utf8');assert.match(html,/id="page-project-documents"/);assert.match(html,/navigateTo\('project-documents'\)/);assert.equal((html.match(/id="hamburger-btn"/g)||[]).length,1);
+console.log('Integrated register and desktop/mobile sidebar checks passed.');

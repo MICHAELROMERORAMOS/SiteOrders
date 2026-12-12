@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-<link rel="stylesheet" href="./css/styles.css?v=15">
+<link rel="stylesheet" href="./css/styles.css?v=16">
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -66,7 +66,7 @@
         <button class="nav-item" onclick="navigateTo('nuevo-pedido')" id="nav-nuevo-pedido"><span class="nav-icon">➕</span> New Order</button>
         <button class="nav-item" onclick="navigateTo('material-returns')" id="nav-material-returns"><span class="nav-icon">↩️</span> Material Returns</button>
         <button class="nav-item" onclick="openAllocationEditor()" id="nav-material-allocation" style="display:none"><span class="nav-icon">📤</span> Material Allocation</button>
-        <button class="nav-item" onclick="openProjectDocuments()" id="nav-project-documents"><span class="nav-icon">📁</span> Project Documents</button>
+        <button class="nav-item" onclick="navigateTo('project-documents')" id="nav-project-documents"><span class="nav-icon">📁</span> Project Documents</button>
         <button class="nav-item" onclick="navigateTo('materiales')" id="nav-materiales"><span class="nav-icon">🧱</span> Catalog</button>
         <div class="nav-section admin-only" style="display:none">Administration</div>
         <button class="nav-item admin-only" onclick="navigateTo('admin-pedidos')" id="nav-admin-pedidos" style="display:none"><span class="nav-icon">📋</span> All Orders</button>
@@ -91,12 +91,14 @@
 
 <main class="main-content">
       <div class="top-bar">
-        <div>
-          <div class="page-title" id="top-title">Dashboard</div>
-          <div class="page-subtitle" id="top-subtitle">Welcome back</div>
+        <div class="so-top-heading">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" onclick="toggleSidebar()" title="Hide sidebar" aria-label="Hide sidebar" aria-controls="app-sidebar" aria-expanded="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3" id="so-sidebar-arrow"/></svg>
+          </button>
+          <div class="so-top-title"><div class="page-title" id="top-title">Dashboard</div>
+          <div class="page-subtitle" id="top-subtitle">Welcome back</div></div>
         </div>
         <div style="display:flex;align-items:center;gap:9px">
-          <button class="hamburger-btn" id="hamburger-btn" onclick="toggleSidebar()">☰</button>
           <button type="button" class="btn btn-ghost btn-sm so-fullscreen-button" id="so-fullscreen-toggle" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" onclick="toggleSiteFullscreen()" hidden>
             <svg id="so-fullscreen-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
             <svg id="so-fullscreen-exit" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/></svg>
@@ -217,6 +219,17 @@
   </div>
 </div>
         <!-- MATERIAL RETURNS -->
+        <!-- PROJECT DOCUMENTS: integrated page, not a floating modal -->
+        <div class="page" id="page-project-documents">
+          <div class="card so-project-documents-card">
+            <div class="card-header">
+              <div><div class="card-title" id="so-project-page-title">Project Documents</div><p class="return-overview-subtitle" id="so-project-page-subtitle">Requests, returns and allocations by project.</p></div>
+              <div class="so-project-page-actions" id="so-project-page-actions"></div>
+            </div>
+            <div id="so-project-page-body"></div>
+          </div>
+        </div>
+
         <div class="page" id="page-material-returns">
           <div class="card return-overview-card">
             <div class="card-header">
@@ -649,23 +662,23 @@
 <script src="./js/settings.js?v=32"></script>
 <script src="./js/projects-data.js?v=36"></script>
 <script src="./js/auth.js"></script>
-<script src="./js/navigation.js"></script>
+<script src="./js/navigation.js?v=43"></script>
 <script src="./js/orders.js?v=40"></script>
 <script src="./js/materials.js?v=41"></script>
 <script src="./js/users.js?v=31"></script>
 <script src="./js/projects-admin.js?v=32"></script>
 <script src="./js/documents.js?v=37"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
-<script src="./js/ui.js?v=3"></script>
-<script src="./js/permissions.js?v=30"></script>
-<script src="./js/workflow-v2.js?v=40"></script>
+<script src="./js/ui.js?v=43"></script>
+<script src="./js/permissions.js?v=43"></script>
+<script src="./js/workflow-v2.js?v=43"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
 <script src="./js/app-stability.js?v=1"></script>
 <script src="./js/loading-state-fix.js?v=1"></script>
 <script src="./js/material-returns.js?v=42"></script>
-<script src="./js/project-documents.js?v=37"></script>
+<script src="./js/project-documents.js?v=43"></script>
 <script src="./js/material-allocations.js?v=38"></script>
 <div class="modal-overlay" id="so-quick-material-modal" style="z-index:1900">
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="so-quick-title">
@@ -683,7 +696,7 @@
 </div>
 <script src="./js/quick-material.js?v=2"></script>
 <script src="./js/fullscreen.js?v=1"></script>
-<script src="./js/bulk-materials.js?v=40"></script>
+<script src="./js/bulk-materials.js?v=43"></script>
 <div class="modal-overlay" id="so-document-import-modal">
  <div class="modal so-document-import-panel" role="dialog" aria-modal="true" aria-labelledby="so-document-import-title">
   <div class="modal-header"><span class="modal-title" id="so-document-import-title">Import Document Excel</span><button type="button" class="modal-close" onclick="closeDocumentExcelImport()">×</button></div>

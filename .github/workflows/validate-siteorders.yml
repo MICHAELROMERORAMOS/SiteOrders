@@ -61,3 +61,6 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --location --retry 2 https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js -o "$RUNNER_TEMP/exceljs.cjs"
           EXCELJS_PATH="$RUNNER_TEMP/exceljs.cjs" node tests/document-excel-roundtrip.js
+
+      - name: Test integrated project documents and collapsible sidebar
+        run: node tests/project-page-sidebar.js

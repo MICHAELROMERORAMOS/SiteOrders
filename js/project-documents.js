@@ -46,12 +46,23 @@ let soDocumentProject='',soDocumentType='all',soDocumentStatus='',soDocumentSear
 function soRevision(value){return Number(value)>0?'R'+String(value).padStart(2,'0'):'—';}
 function openProjectDocuments(projectId=null){
   if(!currentUser||currentProfile?.status!=='activo')return;
-  soDocOffset=0;
   if(projectId!==null)soDocumentProject=String(projectId);
+  if(document.getElementById('modal-workflow-v2')?.classList.contains('open'))closeModal('modal-workflow-v2');
+  navigateTo('project-documents');
+}
+function setProjectDocumentsPage(title,subtitle,body,actions=''){
+  document.getElementById('so-project-page-title').textContent=title;
+  document.getElementById('so-project-page-subtitle').textContent=subtitle;
+  document.getElementById('so-project-page-actions').innerHTML=actions;
+  document.getElementById('so-project-page-body').innerHTML=body;
+}
+function renderProjectDocumentsPage(){
+  if(!currentUser||currentProfile?.status!=='activo')return;
+  soDocOffset=0;soDocRequest++;
+  if(typeof historySearchTimer!=='undefined')clearTimeout(historySearchTimer);
   const projects=allProjects.filter(p=>workflowProjectAllowed(p.id));
   const options=projects.map(p=>'<option value="'+Number(p.id)+'">'+wfEscape(formatProjectLabel(p.codigo,p.nombre))+'</option>').join('');
-  openWorkflowDialog('Project Documents',(isAdminRole()?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-secondary" onclick="openBulkMaterials(\'history\')">Import Project Materials</button><button class="btn btn-secondary" onclick="openHistoricalMaterials()">Historical Transactions</button></div>':(isSupervisorRole()||isStoreRole()?'<button class="btn btn-secondary" onclick="openHistoricalMaterials()">Historical Transactions</button>':''))+'<div class="so-doc-filters"><div><label class="form-label" for="so-doc-project">Project</label><select id="so-doc-project" class="form-input" onchange="loadProjectDocuments(true)"><option value="">Select a project</option>'+options+'</select></div><div><label class="form-label" for="so-doc-type">Document type</label><select id="so-doc-type" class="form-input" onchange="soSyncStatuses();loadProjectDocuments(true)"><option value="all">All document types</option><option value="request">Material Request</option><option value="return">Material Return</option><option value="allocation">Material Allocation</option></select></div><div><label class="form-label" for="so-doc-status">Status</label><select id="so-doc-status" class="form-input" onchange="loadProjectDocuments(true)"><option value="">All statuses</option></select></div></div><div style="display:flex;gap:8px;margin-bottom:12px"><input class="form-input" id="so-doc-search" placeholder="Search reference, document or issuer" maxlength="80" onkeydown="if(event.key===\'Enter\')loadProjectDocuments(true)"><button class="btn btn-secondary" onclick="loadProjectDocuments(true)">Search</button></div><div id="so-doc-results" aria-live="polite">Select a project to view documents.</div>');
-  setWorkflowWorkspace();
+  setProjectDocumentsPage('Project Documents','Requests, returns and allocations by project.','<div class="so-doc-filters"><div><label class="form-label" for="so-doc-project">Project</label><select id="so-doc-project" class="form-input" onchange="loadProjectDocuments(true)"><option value="">Select a project</option>'+options+'</select></div><div><label class="form-label" for="so-doc-type">Document type</label><select id="so-doc-type" class="form-input" onchange="soSyncStatuses();loadProjectDocuments(true)"><option value="all">All document types</option><option value="request">Material Request</option><option value="return">Material Return</option><option value="allocation">Material Allocation</option></select></div><div><label class="form-label" for="so-doc-status">Status</label><select id="so-doc-status" class="form-input" onchange="loadProjectDocuments(true)"><option value="">All statuses</option></select></div></div><div style="display:flex;gap:8px;margin-bottom:12px"><input class="form-input" id="so-doc-search" placeholder="Search reference, document or issuer" maxlength="80" onkeydown="if(event.key===\'Enter\')loadProjectDocuments(true)"><button class="btn btn-secondary" onclick="loadProjectDocuments(true)">Search</button></div><div id="so-doc-results" aria-live="polite">Select a project to view documents.</div>',(isAdminRole()?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-secondary" onclick="openBulkMaterials(\'history\')">Import Project Materials</button><button class="btn btn-secondary" onclick="openHistoricalMaterials()">Historical Transactions</button></div>':(isSupervisorRole()||isStoreRole()?'<button class="btn btn-secondary" onclick="openHistoricalMaterials()">Historical Transactions</button>':'')));
   document.getElementById('so-doc-project').value=soDocumentProject;
   document.getElementById('so-doc-type').value=soDocumentType;
   soSyncStatuses();
@@ -75,7 +86,7 @@ async function loadProjectDocuments(reset=false){
   const request=++soDocRequest;
   soDocumentProject=project?String(project):'';soDocumentType=type;soDocumentStatus=status;soDocumentSearch=search;
   if(!project){results.textContent='Select a project to view documents.';return;}
-  if(isSupervisorRole()&&!workflowProjectIds.has(project)){results.textContent='Project access denied.';return;}
+  if(!workflowProjectAllowed(project)){results.textContent='Project access denied.';return;}
   let q=sb.from('project_document_register').select('document_type,document_id,order_number,document_name,issuer_name,status,revision,created_at,project_sequence').eq('project_id',project);
   if(type!=='all')q=q.eq('document_type',type);
   if(status)q=q.eq('status',status);
@@ -84,7 +95,7 @@ async function loadProjectDocuments(reset=false){
   if(safe){const pattern='%'+safe+'%';q=q.or('order_number.ilike.'+pattern+',document_name.ilike.'+pattern+',issuer_name.ilike.'+pattern);}
   results.textContent='Loading documents…';
   const {data,error}=await q.order('created_at',{ascending:false}).order('document_type').order('document_id').range(soDocOffset,soDocOffset+SO_DOC_PAGE_SIZE);
-  if(request!==soDocRequest||!results.isConnected)return;
+  if(request!==soDocRequest||!results.isConnected||currentPage!=='project-documents')return;
   if(error){results.textContent=error.message;return;}
   const rows=data||[],more=rows.length>SO_DOC_PAGE_SIZE,visible=rows.slice(0,SO_DOC_PAGE_SIZE);
   const body=visible.map(r=>'<tr><td>'+wfEscape(SO_DOCUMENT_LABELS[r.document_type]||r.document_type)+'</td><td><strong>'+wfEscape(r.order_number||(r.project_sequence?'Legacy #'+r.project_sequence:'Draft'))+'</strong><div style="font-size:0.625rem;color:var(--text3)">'+wfEscape(r.document_name||'')+'</div></td><td>'+wfEscape(r.issuer_name||'—')+'</td><td>'+wfEscape(String(r.created_at||'').slice(0,10))+'</td><td>'+wfEscape(String(r.status).replaceAll('_',' '))+'</td><td>'+soRevision(r.revision)+'</td><td><button class="btn btn-secondary btn-xs" data-doc-type="'+wfEscape(r.document_type)+'" data-doc-id="'+wfEscape(r.document_id)+'">View</button></td></tr>').join('');
@@ -97,12 +108,12 @@ async function loadProjectDocuments(reset=false){
       const id=b.dataset.docId,t=b.dataset.docType;
       if(t==='allocation')await openAllocationDetail(id);
       else if(t==='return'){
-        if(canCreateOrder()){closeModal('modal-workflow-v2');await openMaterialReturn(id);}
+        if(canCreateOrder()){await openMaterialReturn(id);}
         else await openReadOnlyReturn(id);
       }else if(t==='request'){
         const {data,error}=await sb.from('pedidos').select('*,proyectos(nombre,codigo)').eq('id',Number(id)).single();
         if(error)throw error;
-        closeModal('modal-workflow-v2');await viewOrder(data);
+        await viewOrder(data);
       }
     }catch(error){alert(error.message);}finally{b.disabled=false;}
   });

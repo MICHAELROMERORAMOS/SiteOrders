@@ -429,8 +429,10 @@ function initNewOrder(){
     const {order,items}=workflowEditingOrder;
     currentMaterialForOrder=null;
     orderItems=items.map(i=>({material_id:i.material_id,cantidad:wfNumber(i.cantidad),notas:i.notas||i.observation||''}));
-    document.getElementById('order-project').value=order.project_id||'';
-    document.getElementById('order-project').disabled=true;
+    const projectSelect=document.getElementById('order-project');
+    if(order.project_id&&!Array.from(projectSelect.options).some(o=>Number(o.value)===Number(order.project_id)))projectSelect.add(new Option(order.project_name_snapshot||order.proyectos?.nombre||'Original project',order.project_id));
+    projectSelect.value=order.project_id||'';
+    projectSelect.disabled=true;
     document.getElementById('order-delivery-date').value=order.delivery_date||'';
     document.getElementById('order-urgency').value=order.urgencia||'normal';
     document.getElementById('order-notes').value=order.notas||'';
@@ -476,6 +478,7 @@ async function loadRequestReceivers(selectedUserId=null){
   if(error){console.error(error);return;}
   (data||[]).forEach(u=>select.add(new Option(`${u.full_name||'Unnamed'}${u.position?' · '+u.position:''}`,u.id)));
   const wanted=selectedUserId||workflowEditingOrder?.order?.user_id||'';
+  if(workflowEditingOrder&&wanted&&!Array.from(select.options).some(o=>o.value===String(wanted)))select.add(new Option(workflowEditingOrder.order.requested_by_name||'Original receiver',wanted));
   if(wanted)select.value=wanted;
   select.disabled=Boolean(workflowEditingOrder);
 }

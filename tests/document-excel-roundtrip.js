@@ -6,7 +6,7 @@ vm.runInContext(fs.readFileSync('js/document-excel-import.js','utf8'),ctx);
 (async()=>{
  const source=fs.readFileSync('assets/templates/material-request-template.xlsx');
  for(const [type,name,qty] of [['request','MATERIAL REQUEST','QTY Ordered'],['allocation','MATERIAL ALLOCATION','QTY Allocated'],['return','MATERIAL RETURN','QTY Returned']]){
-  const w=new ExcelJS.Workbook();await w.xlsx.load(source);const s=w.getWorksheet('MATERIAL REQUEST');assert.ok(s);s.name=name;s.getCell('G5').value=qty;if(type==='return')s.getCell('F5').value='SKU';
+  const w=new ExcelJS.Workbook();await w.xlsx.load(source);const s=w.getWorksheet('MATERIAL REQUEST');assert.ok(s);s.name=name;s.getCell('G5').value=qty;assert.equal(s.getCell('F5').value,'Supplier');
   ctx.addDocumentImportSkuColumn(s);s.spliceRows(27,0,...Array.from({length:279},()=>[]));for(let i=0;i<279;i++)ctx.copyExcelRowStyle(s,26,27+i);
   for(let row=6;row<=305;row++){for(const col of ['C','D','E','F','G','H','I','J','K'])s.getCell(col+row).value=null;s.getCell('C'+row).value=row-5;}
   const catalogue=Array.from({length:170},(_,i)=>({id:i+1,id_material:'SKU-'+i,nombre:'Material '+i,unidad_medida:'pcs'}));

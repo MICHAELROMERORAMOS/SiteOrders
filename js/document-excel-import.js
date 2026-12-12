@@ -50,8 +50,9 @@ function documentImportMatchesContext(ctx){
 }
 function documentImportWorkbookSheet(workbook,type){
  const expected=SO_EXCEL_DOCUMENT_TYPES[type];
- const sheet=workbook.worksheets.find(s=>documentImportText(s.name).toUpperCase()===expected);
- if(!sheet)throw Error('Use the '+expected+' Excel template, not a different document type.');
+ const corporate=workbook.worksheets.filter(s=>Object.values(SO_EXCEL_DOCUMENT_TYPES).includes(documentImportText(s.name).toUpperCase()));
+ const sheet=corporate.find(s=>documentImportText(s.name).toUpperCase()===expected)||(corporate.length===1?corporate[0]:null);
+ if(!sheet)throw Error('Use a corporate Material Request, Return or Allocation worksheet. Project Transactions use a separate importer.');
  const qty=documentImportKey(documentImportCell(sheet,'G',5)),desc=documentImportKey(documentImportCell(sheet,'D',5)),unit=documentImportKey(documentImportCell(sheet,'H',5));
  if(!qty.includes('qty')||!desc.includes('description')||!unit.includes('unit'))throw Error('Template headers must remain in row 5 (Description D, Quantity G, Unit H).');
  return sheet;
@@ -69,7 +70,7 @@ async function downloadDocumentImportTemplate(type){
   s.getCell('J3').value=project?formatProjectLabel(project.codigo,project.nombre):'PROJECT:';
   s.getCell('J4').value='DATE:';
   s.getCell('G5').value=({request:'QTY Ordered',allocation:'QTY Allocated',return:'QTY Returned'})[type];
-  if(type==='return')s.getCell('F5').value='SKU';
+  // All three documents use the same corporate columns C:J; K is SKU.
   addDocumentImportSkuColumn(s);
   // 300 preformatted item slots; preserve the existing footer and repeated headings.
   const extra=SO_EXCEL_IMPORT_LIMIT-21;
@@ -95,7 +96,7 @@ function parseDocumentExcel(sheet,type,materials){
   }
  }
  const lines=[],errors=[],seen=new Set();let ignored=0;
- const returnSku=type==='return'&&documentImportKey(documentImportCell(sheet,'F',5)).includes('sku');
+ const returnSku=documentImportKey(documentImportCell(sheet,'F',5)).includes('sku');
  const skuColumn=documentImportKey(documentImportCell(sheet,'K',5)).includes('sku');
  if(sheet.rowCount>20010)throw Error('Workbook has too many rows.');
  for(let r=6;r<=sheet.rowCount;r++){
@@ -137,7 +138,7 @@ function parseDocumentExcel(sheet,type,materials){
   if(type==='return'&&observation)ignored++;
   lines.push({row:r,material,quantity,isNew:material.id===null,generated,observation:type==='return'?'':observation});
  }
- return {lines,errors,ignored,project:documentImportText(documentImportCell(sheet,'J',3)),reference:documentImportText(documentImportCell(sheet,'J',2))};
+ return {lines,errors,ignored,project:documentImportText(documentImportCell(sheet,'J',3)),reference:documentImportText(documentImportCell(sheet,'J',2)),sourceType:documentImportText(sheet.name)};
 }
 function openDocumentExcelImport(type){
  const ctx=documentImportContext(type);
@@ -187,7 +188,7 @@ function renderDocumentExcelPreview(){
  const code=bulkProjectCode(parsed.project),destinationCode=bulkProjectCode(project?.codigo);
  const mismatch=!!(code&&destinationCode&&code!==destinationCode);
  const body=parsed.lines.slice(0,30).map(l=>'<tr><td>'+l.row+'</td><td>'+wfEscape(l.material.id_material)+'</td><td>'+wfEscape(l.material.nombre)+'</td><td>'+wfEscape(l.quantity)+'</td><td>'+wfEscape(l.material.unidad_medida)+'</td><td>'+(l.isNew?'<span class="so-import-new">'+(l.generated?'New · internal SKU':'New')+'</span>':'Existing')+'</td></tr>').join('');
- document.getElementById('so-document-import-preview').innerHTML='<p><strong>'+parsed.lines.length+'</strong> valid rows · '+parsed.errors.length+' errors · '+plan.length+' final document lines · '+newLines.length+' new materials</p><p>Excel project: '+wfEscape(parsed.project||'Not specified')+'<br>Excel reference: '+wfEscape(parsed.reference||'Not specified')+'<br>Destination: '+wfEscape(formatProjectLabel(project?.codigo,project?.nombre))+'</p>'+(mismatch?'<p class="wf-alert">The source Excel has a different project code. Only proceed if you intend to reuse its materials in this project.</p>':'')+'<p>The form retains its selected project, date, receiver and workflow. Supplier and delivered quantities are not imported.</p>'+(parsed.ignored?'<p class="wf-alert">Return observations are not supported and will not be imported.</p>':'')+(overLimit?'<p class="wf-alert">Maximum '+SO_EXCEL_IMPORT_LIMIT+' lines per document. Split the Excel into separate documents.</p>':'')+'<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Excel row</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th><th>Catalogue</th></tr></thead><tbody>'+body+'</tbody></table></div><p>First 30 valid rows shown.</p>'+parsed.errors.slice(0,30).map(e=>'<p class="wf-alert">Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
+ document.getElementById('so-document-import-preview').innerHTML='<p><strong>'+parsed.lines.length+'</strong> valid rows · '+parsed.errors.length+' errors · '+plan.length+' final document lines · '+newLines.length+' new materials</p><p>Excel project: '+wfEscape(parsed.project||'Not specified')+'<br>Source worksheet: '+wfEscape(parsed.sourceType||'Corporate document')+'<br>Excel reference: '+wfEscape(parsed.reference||'Not specified')+'<br>Destination: '+wfEscape(formatProjectLabel(project?.codigo,project?.nombre))+'</p>'+(mismatch?'<p class="wf-alert">The source Excel has a different project code. Only proceed if you intend to reuse its materials in this project.</p>':'')+'<p>The form retains its selected project, date, receiver and workflow. Supplier and delivered quantities are not imported.</p>'+(parsed.ignored?'<p class="wf-alert">Return observations are not supported and will not be imported.</p>':'')+(overLimit?'<p class="wf-alert">Maximum '+SO_EXCEL_IMPORT_LIMIT+' lines per document. Split the Excel into separate documents.</p>':'')+'<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Excel row</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th><th>Catalogue</th></tr></thead><tbody>'+body+'</tbody></table></div><p>First 30 valid rows shown.</p>'+parsed.errors.slice(0,30).map(e=>'<p class="wf-alert">Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
  document.getElementById('so-document-import-confirm').disabled=!parsed.lines.length||!!parsed.errors.length||overLimit||state.busy||(newLines.length&&!Number(category.value))||!documentImportMatchesContext(state);
 }
 async function applyDocumentExcel(){

@@ -80,3 +80,9 @@ async function testSequenceEditor(){
 }
 testSequenceEditor().catch(error=>{console.error(error);process.exitCode=1;});
 
+
+vm.runInContext(fs.readFileSync('js/projects-data.js','utf8'),context);
+assert.equal(vm.runInContext("formatProjectLabel('C23_29','ANTON CALLEJJA')",context),'C23_29 - ANTON CALLEJJA');
+assert.equal(vm.runInContext("formatProjectLabel(null,'Site')",context),'Site');
+assert.equal(vm.runInContext("formatProjectLabel('C26-11','Marvic House')",context),'C26-11 - Marvic House');
+console.log('Project label formatting passed.');

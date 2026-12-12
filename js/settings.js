@@ -122,7 +122,7 @@ async function loadDocumentSequenceSettings(){
   documentSequenceSettings=data;
   const render=(rows,kind)=>'<p style="font-size:12px;color:var(--text2);margin-bottom:8px">'+(kind==='project'?'Shared project counter for Requests, Returns and Allocations.':'Personal counter follows the issuer across every project and document type.')+' Counters can only move forward.</p><div class="sequence-table-wrap"><table class="sequence-table"><thead><tr><th>'+ (kind==='project'?'Project':'Issuer')+'</th><th>Current next</th><th>Set next number</th><th></th></tr></thead><tbody>'+rows.map(r=>{
     const key=kind==='project'?r.project_id:r.user_id;
-    const label=kind==='project'?r.project_code+' · '+r.project_name:r.name+' · '+r.initials;
+    const label=kind==='project'?formatProjectLabel(r.project_code,r.project_name):r.name+' · '+r.initials;
     return '<tr><td>'+settingsEscape(label)+'</td><td><strong>'+Number(r.next_number)+'</strong></td><td><input class="form-input sequence-next-input" id="so-seq-'+kind+'-'+settingsEscape(key)+'" type="number" min="'+Number(r.next_number)+'" step="1" value="'+Number(r.next_number)+'"></td><td><button class="btn btn-secondary btn-sm" data-seq-kind="'+kind+'" data-seq-id="'+settingsEscape(key)+'">Save</button></td></tr>';
   }).join('')+'</tbody></table></div>';
   projects.innerHTML='<strong>Project sequences</strong>'+render(data.projects||[],'project');

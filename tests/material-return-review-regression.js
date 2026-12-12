@@ -40,6 +40,7 @@ const context={
   }
 };
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('js/projects-data.js','utf8'),context);
 vm.runInContext('var workflowProjectIds=new Set([2]);',context);
 vm.runInContext(fs.readFileSync('js/permissions.js','utf8'),context);
 vm.runInContext(fs.readFileSync('js/material-returns.js','utf8'),context,{filename:'material-returns.js'});

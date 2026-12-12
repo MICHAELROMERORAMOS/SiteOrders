@@ -1,6 +1,8 @@
 'use strict';
 
 // PROJECTS
+// Display only: preserve the stored project code and name.
+function formatProjectLabel(code,name){return [String(code??'').trim(),String(name??'').trim()].filter(Boolean).join(' - ');}
 async function loadProjects(){
   const{data}=await sb.from('proyectos').select('*').order('nombre');
   allProjects=data||[];
@@ -19,12 +21,12 @@ function populateProjectSelects(){
   if(el){
     const v=el.dataset.pendingValue || el.value;
     while(el.options.length>1)el.remove(1);
-    allProjects.filter(p=>p.estado==='activo').forEach(p=>el.add(new Option(`${p.codigo?'['+p.codigo+'] ':''}${p.nombre}`,p.id)));
+    allProjects.filter(p=>p.estado==='activo').forEach(p=>el.add(new Option(formatProjectLabel(p.codigo,p.nombre),p.id)));
     el.value=v;
     delete el.dataset.pendingValue;
   }
   const all=document.getElementById('filter-all-project');
-  if(all){while(all.options.length>1)all.remove(1);allProjects.forEach(p=>all.add(new Option(p.nombre,p.id)));}
+  if(all){while(all.options.length>1)all.remove(1);allProjects.forEach(p=>all.add(new Option(formatProjectLabel(p.codigo,p.nombre),p.id)));}
 }
 
 async function loadMaterials(){

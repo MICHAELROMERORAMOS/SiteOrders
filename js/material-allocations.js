@@ -10,11 +10,11 @@ function openAllocationEditor(record=null,items=[]){
   if(!currentProfile.document_initials){alert('Configure your document identifier in My Profile first.');return;}
   soAllocation={record,items:items.map(i=>({...i}))};
   const projects=allProjects.filter(p=>p.estado==='activo'&&workflowProjectAllowed(p.id));
-  const options=projects.map(p=>'<option value="'+Number(p.id)+'">'+wfEscape(p.codigo+' '+p.nombre)+'</option>').join('');
+  const options=projects.map(p=>'<option value="'+Number(p.id)+'">'+wfEscape(formatProjectLabel(p.codigo,p.nombre))+'</option>').join('');
   openWorkflowDialog(record?'Edit Allocation · '+record.order_number:'New Material Allocation',
     '<div class="so-doc-filters"><div><label class="form-label">Project</label><select class="form-input" id="so-allocation-project" '+(record?'disabled':'')+'><option value="">Select project</option>'+options+'</select></div><div><label class="form-label">Allocation date</label><input type="date" class="form-input" id="so-allocation-date" value="'+wfEscape(record?.allocation_date||soAllocationToday())+'"></div></div><label class="form-label">Notes</label><textarea class="form-input" id="so-allocation-notes">'+wfEscape(record?.notes||'')+'</textarea><div style="margin-top:12px"><label class="form-label">Find material by SKU or description</label><input class="form-input" id="so-allocation-search" oninput="filterAllocationMaterials()" placeholder="Search existing catalogue"><div style="display:flex;gap:8px;margin-top:8px"><select class="form-input" id="so-allocation-material"></select><button class="btn btn-secondary" onclick="addAllocationMaterial()">Add</button></div></div><div id="so-allocation-lines" style="margin-top:12px"></div><div id="so-allocation-status" aria-live="polite" style="margin-top:8px"></div>',
     '<button class="btn btn-secondary" onclick="closeModal(\'modal-workflow-v2\')">Cancel</button><button class="btn btn-primary" id="so-allocation-save" onclick="saveAllocation()">'+(record?'Save revision':'Issue allocation')+'</button>');
-  if(record){const el=document.getElementById('so-allocation-project');if(![...el.options].some(o=>Number(o.value)===record.project_id))el.add(new Option(record.project_code+' '+record.project_name,record.project_id));el.value=String(record.project_id);}
+  if(record){const el=document.getElementById('so-allocation-project');if(![...el.options].some(o=>Number(o.value)===record.project_id))el.add(new Option(formatProjectLabel(record.project_code,record.project_name),record.project_id));el.value=String(record.project_id);}
   filterAllocationMaterials();renderAllocationLines();
 }
 function filterAllocationMaterials(){

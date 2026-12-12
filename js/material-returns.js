@@ -186,7 +186,7 @@ function renderMaterialReturnEditor(){
   document.getElementById('return-editor-title').textContent=title+(mrState.current.project_code?' · '+mrState.current.project_code:'');
   const select=document.getElementById('return-project');
   select.innerHTML='<option value="">Select project...</option>';
-  allProjects.filter(p=>workflowProjectAllowed(p.id)||Number(p.id)===Number(mrState.current?.project_id)).forEach(p=>select.add(new Option(`${p.codigo?'['+p.codigo+'] ':''}${p.nombre}`,p.id)));
+  allProjects.filter(p=>workflowProjectAllowed(p.id)||Number(p.id)===Number(mrState.current?.project_id)).forEach(p=>select.add(new Option(formatProjectLabel(p.codigo,p.nombre),p.id)));
   select.value=mrState.current.project_id||'';
   select.disabled=submitted||numbered;
   select.title=select.disabled?'The project is fixed after its return number is assigned.':'';

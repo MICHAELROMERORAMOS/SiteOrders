@@ -229,14 +229,14 @@ function populateProjectSelects(){
   if(orderSelect){
     const v=orderSelect.dataset.pendingValue||orderSelect.value;
     while(orderSelect.options.length>1)orderSelect.remove(1);
-    allowed.filter(p=>p.estado==='activo').forEach(p=>orderSelect.add(new Option(`${p.codigo?'['+p.codigo+'] ':''}${p.nombre}`,p.id)));
+    allowed.filter(p=>p.estado==='activo').forEach(p=>orderSelect.add(new Option(formatProjectLabel(p.codigo,p.nombre),p.id)));
     orderSelect.value=v;
     delete orderSelect.dataset.pendingValue;
   }
   const all=document.getElementById('filter-all-project');
   if(all){
     while(all.options.length>1)all.remove(1);
-    allowed.forEach(p=>all.add(new Option(p.nombre,p.id)));
+    allowed.forEach(p=>all.add(new Option(formatProjectLabel(p.codigo,p.nombre),p.id)));
   }
 }
 
@@ -781,7 +781,7 @@ async function openSupervisorProjects(userId){
   const{data:assigned,error}=await sb.from('project_members').select('project_id').eq('user_id',userId);
   if(error)return alert(error.message);
   const set=new Set((assigned||[]).map(x=>Number(x.project_id)));
-  const checks=allProjects.map(p=>`<label style="display:flex;gap:8px;align-items:center;border:1px solid var(--border);padding:9px;border-radius:8px"><input type="checkbox" class="wf-project-check" value="${p.id}" ${set.has(Number(p.id))?'checked':''}> <span>${wfEscape(p.codigo?'['+p.codigo+'] ':'')}${wfEscape(p.nombre)}</span></label>`).join('');
+  const checks=allProjects.map(p=>`<label style="display:flex;gap:8px;align-items:center;border:1px solid var(--border);padding:9px;border-radius:8px"><input type="checkbox" class="wf-project-check" value="${p.id}" ${set.has(Number(p.id))?'checked':''}> <span>${wfEscape(formatProjectLabel(p.codigo,p.nombre))}</span></label>`).join('');
   openWorkflowDialog(`Projects · ${name}`,`<div class="wf-project-grid">${checks}</div>`,`<button class="btn btn-ghost" onclick="closeModal('modal-workflow-v2')">Cancel</button><button class="btn btn-primary" onclick="saveSupervisorProjects('${userId}')">Save Projects</button>`);
 }
 

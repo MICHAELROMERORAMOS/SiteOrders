@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-<link rel="stylesheet" href="./css/styles.css?v=7">
+<link rel="stylesheet" href="./css/styles.css?v=8">
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -65,6 +65,9 @@
         <button class="nav-item" onclick="navigateTo('pedidos')" id="nav-pedidos"><span class="nav-icon">📦</span> My Orders</button>
         <button class="nav-item" onclick="navigateTo('nuevo-pedido')" id="nav-nuevo-pedido"><span class="nav-icon">➕</span> New Order</button>
         <button class="nav-item" onclick="navigateTo('material-returns')" id="nav-material-returns"><span class="nav-icon">↩️</span> Material Returns</button>
+        <button class="nav-item" onclick="openAllocationEditor()" id="nav-material-allocation" style="display:none"><span class="nav-icon">📤</span> Material Allocation</button>
+        <button class="nav-item" onclick="openProjectDocuments()" id="nav-project-documents"><span class="nav-icon">📁</span> Project Documents</button>
+        <button class="nav-item" onclick="openMyAppearance()" id="nav-my-appearance"><span class="nav-icon">🎨</span> My Profile</button>
         <button class="nav-item" onclick="navigateTo('materiales')" id="nav-materiales"><span class="nav-icon">🧱</span> Catalog</button>
         <div class="nav-section admin-only" style="display:none">Administration</div>
         <button class="nav-item admin-only" onclick="navigateTo('admin-pedidos')" id="nav-admin-pedidos" style="display:none"><span class="nav-icon">📋</span> All Orders</button>
@@ -401,21 +404,21 @@
             <div class="card-header sequence-card-header">
               <div>
                 <div class="card-title">🔢 Document Sequences</div>
-                <p class="sequence-card-subtitle">Choose the next number to issue. Drafts do not consume a Material Return number. Existing issued numbers cannot be reused.</p>
+                <p class="sequence-card-subtitle">Set the next number for each person or project. Existing documents remain unchanged; drafts do not consume numbers.</p>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="loadDocumentSequenceSettings()">Refresh</button>
             </div>
             <div id="document-sequence-status" class="return-save-status sequence-status"></div>
 
             <div class="document-sequence-section">
-              <div class="sequence-section-title">Material Return</div>
-              <p class="sequence-section-help">One consecutive sequence per project. Example: if Next number is 005, the next submitted Return will be 005.</p>
+              <div class="sequence-section-title">Project sequences</div>
+              <p class="sequence-section-help">One shared sequence per project for Requests, Returns and Allocations.</p>
               <div id="return-sequence-settings"><div class="loading"><div class="spinner"></div> Loading...</div></div>
             </div>
 
             <div class="document-sequence-section">
-              <div class="sequence-section-title">Material Request</div>
-              <p class="sequence-section-help">The document consecutive is tracked by project and requester initials. This controls names such as MATERIAL REQUEST - C25_16 - MR - 02.</p>
+              <div class="sequence-section-title">Personal sequences</div>
+              <p class="sequence-section-help">One lifetime sequence per issuer across all projects and document types. Only forward adjustments are allowed.</p>
               <div id="request-sequence-settings"><div class="loading"><div class="spinner"></div> Loading...</div></div>
             </div>
           </div>
@@ -631,7 +634,7 @@
 <script src="./js/config.js"></script>
 <script src="./js/state.js?v=2"></script>
 <script src="./js/core.js"></script>
-<script src="./js/settings.js?v=3"></script>
+<script src="./js/settings.js?v=5"></script>
 <script src="./js/projects-data.js"></script>
 <script src="./js/auth.js"></script>
 <script src="./js/navigation.js"></script>
@@ -639,16 +642,18 @@
 <script src="./js/materials.js?v=2"></script>
 <script src="./js/users.js?v=2"></script>
 <script src="./js/projects-admin.js"></script>
-<script src="./js/documents.js?v=6"></script>
+<script src="./js/documents.js?v=21"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
 <script src="./js/ui.js?v=3"></script>
-<script src="./js/permissions.js?v=4"></script>
-<script src="./js/workflow-v2.js?v=6"></script>
+<script src="./js/permissions.js?v=5"></script>
+<script src="./js/workflow-v2.js?v=22"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
 <script src="./js/app-stability.js?v=1"></script>
 <script src="./js/loading-state-fix.js?v=1"></script>
-<script src="./js/material-returns.js?v=7"></script>
+<script src="./js/material-returns.js?v=9"></script>
+<script src="./js/project-documents.js?v=3"></script>
+<script src="./js/material-allocations.js?v=1"></script>
 </body>
 </html>

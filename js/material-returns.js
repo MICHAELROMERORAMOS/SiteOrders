@@ -6,7 +6,7 @@ const mrState={current:null,items:[],list:[],revision:0,timer:null,saving:Promis
 const MR_BUCKET='material-return-branding';
 const MR_LOGO='company-logo.png';
 
-function mrCanEdit(){return Boolean(currentUser&&currentProfile?.status==='activo'&&['admin','supervisor','encargado'].includes(currentProfile.role));}
+function mrCanEdit(){return Boolean(currentUser&&canCreateOrder());}
 function mrCanPdf(){return mrCanEdit();}
 function mrIsAdmin(){return currentProfile?.status==='activo'&&currentProfile.role==='admin';}
 function mrIsDraft(){return mrState.current?.status==='draft';}
@@ -52,17 +52,17 @@ async function loadMaterialReturnsPage(){
 
 function mrReturnEntryHtml(r){
   const numbered=Boolean(r.project_sequence);
-  const title=numbered?'Material Return '+mrNumber(r.project_sequence):'Draft';
+  const title=numbered?(r.order_number||'Material Return '+mrNumber(r.project_sequence))+(r.revision?' · R'+String(r.revision).padStart(2,'0'):''):'Draft';
   const stateText=r.status==='submitted'?'Sent for review':numbered?'Editing enabled':'Draft';
   const stateClass=r.status==='submitted'?'submitted':numbered?'reopened':'draft';
-  const itemCount=r.material_return_items?.length||0;
+  const itemCount=null; // Line items are loaded only when opening a return.
   return `
     <button type="button" class="return-list-entry" onclick="openMaterialReturn('${r.id}')">
       <span class="return-entry-top">
         <strong>${mrEscape(title)}</strong>
         <span class="return-status-pill ${stateClass}">${mrEscape(stateText)}</span>
       </span>
-      <small>${mrEscape(r.return_date)} · ${itemCount} ${itemCount===1?'item':'items'}</small>
+      <small>${mrEscape(r.return_date)}${r.project_sequence?' · Project #'+mrNumber(r.project_sequence):''}</small>
     </button>`;
 }
 
@@ -88,7 +88,7 @@ function mrGroupLabel(r){
 
 async function refreshMaterialReturnsList(){
   const {data,error}=await sb.from('material_returns')
-    .select('id,project_id,project_code,project_name,project_sequence,status,return_date,updated_at,created_by,material_return_items(id)')
+    .select('id,project_id,project_code,project_name,project_sequence,status,return_date,updated_at,created_by,order_number,revision')
     .order('updated_at',{ascending:false}).limit(300);
   if(error){
     document.getElementById('returns-list').textContent='Could not load Material Returns: '+error.message;
@@ -484,9 +484,9 @@ async function downloadMaterialReturnPDF(){
 
   const record=recordResult.data,items=itemsResult.data||[],brand=brandResult.data;
 
-  let returnedBy=currentProfile?.full_name?.trim()||currentUser?.email||'User';
+  let returnedBy=record.issuer_name_snapshot||currentProfile?.full_name?.trim()||currentUser?.email||'User';
   const returnActorId=record.submitted_by||record.created_by;
-  if(returnActorId){
+  if(returnActorId&&!record.issuer_name_snapshot){
     const {data:returnActor}=await sb.from('profiles')
       .select('full_name,email')
       .eq('id',returnActorId)
@@ -508,7 +508,8 @@ async function downloadMaterialReturnPDF(){
     const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
     const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),margin=12;
     const navy=[24,46,70],teal=[16,119,128],muted=[86,101,117],pale=[240,247,249];
-    const number=mrNumber(record.project_sequence);
+    const number=record.order_number||mrNumber(record.project_sequence);
+    const revisionLabel=record.revision?' · R'+String(record.revision).padStart(2,'0'):'';
     const generatedBy=returnedBy;
 
     const props=doc.getImageProperties(logoData);
@@ -665,11 +666,11 @@ async function downloadMaterialReturnPDF(){
       doc.line(margin,H-11.5,W-margin,H-11.5);
       doc.setTextColor(...muted);
       doc.setFontSize(7);
-      doc.text(`${record.project_code||'PROJECT'} · MATERIAL RETURN ${number}`,margin,H-7);
+      doc.text(`${record.project_code||'PROJECT'} · MATERIAL RETURN ${number}${revisionLabel}`,margin,H-7);
       doc.text(`Page ${page} / ${total}`,W-margin,H-7,{align:'right'});
     }
 
-    const fileName=`${mrFilePart(record.project_code)} - ${mrFilePart(record.project_name)} - MATERIAL RETURN - ${number}.pdf`;
+    const fileName=mrFilePart(record.document_name||`${mrFilePart(record.project_code)} - ${mrFilePart(record.project_name)} - MATERIAL RETURN - ${number}`)+'.pdf';
     doc.save(fileName);
     mrStatus('PDF generated');
   }catch(e){

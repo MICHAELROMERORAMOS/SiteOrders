@@ -72,3 +72,9 @@ La plantilla admite 21 materiales originalmente. El código agrega filas adicion
 ## Compatibilidad
 
 Esta versión conserva los `onclick` del HTML y usa scripts tradicionales, no módulos ES. Esto permite dividir el proyecto sin reescribir simultáneamente toda la capa de eventos.
+
+## Document Controls (development branch)
+
+**Do not deploy the frontend independently of the schema.** Apply `database/document-controls-01-access.sql`, `database/document-controls-02-numbering.sql`, then `database/document-controls-03-dashboard.sql` as a coordinated release. Do not rerun historical counter-reset migrations. The administrator can set the next personal or project number in Settings → Document Sequences. External document references do not have to be imported; the administrator is responsible for advancing each counter as needed before issuing documents. Database high-water marks are only a lower bound. Keep historical issued identifiers unchanged. Only administrators can advance a counter, never decrease it.
+
+This supersedes the older numbering and access descriptions above. Admins and assigned supervisors may issue documents; active workers require explicit authorization; storekeepers do not issue. Profile identifiers are reserved to the individual; themes persist across devices. The unified project register and request lists load at most 26 summary records (25 displayed) per page. Dashboard totals are computed server-side with six recent rows. Material Allocation records the assignment but does not automatically alter stock quantities. Revisions retain their original reference. PDF/XLSX are generated in the browser, not stored in Supabase. Exact template and branding fidelity require browser acceptance tests.

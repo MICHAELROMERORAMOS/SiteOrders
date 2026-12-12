@@ -36,8 +36,8 @@ async function doLogout(){await sb.auth.signOut();currentUser=null;currentProfil
 
 // PENDING BADGE
 async function pollPendingUsers(){
-  const{data}=await sb.from('profiles').select('id').eq('status','pendiente');
-  const count=data?.length||0;
+  const{count,error}=await sb.from('profiles').select('id',{count:'exact',head:true}).eq('status','pendiente');
+  if(error)return;
   const badge=document.getElementById('pending-badge');
   const banner=document.getElementById('pending-banner');
   const tabBadge=document.getElementById('tab-pending-count');

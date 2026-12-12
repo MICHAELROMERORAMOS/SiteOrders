@@ -736,3 +736,11 @@ tr:hover td {
 .material-image-status.error {
   color: var(--red);
 }
+
+/* User-selected appearance: document export colors remain independent. */
+:root[data-so-theme="ocean"] { --accent:#175cc5; --accent2:#124a9c; --accent-bg:rgba(23,92,197,.10); --accent-border:rgba(23,92,197,.28); }
+:root[data-so-theme="forest"] { --accent:#16724b; --accent2:#105737; --accent-bg:rgba(22,114,75,.10); --accent-border:rgba(22,114,75,.28); }
+:root[data-so-theme="violet"] { --accent:#7042b6; --accent2:#57328d; --accent-bg:rgba(112,66,182,.10); --accent-border:rgba(112,66,182,.28); }
+:root[data-so-theme="slate"] { --accent:#475569; --accent2:#334155; --accent-bg:rgba(71,85,105,.10); --accent-border:rgba(71,85,105,.28); }
+.so-doc-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.so-doc-pager {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}

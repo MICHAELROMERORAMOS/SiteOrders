@@ -14,7 +14,7 @@ vm.runInContext(fs.readFileSync('js/document-excel-import.js','utf8'),ctx);
   ctx.extendDocumentPrintArea(s,310);
   const bytes=await w.xlsx.writeBuffer();const out=new ExcelJS.Workbook();await out.xlsx.load(bytes);
   const sheet=ctx.documentImportWorkbookSheet(out,type),p=ctx.parseDocumentExcel(sheet,type,catalogue);
-  assert.equal(p.lines.length,170,JSON.stringify(p.errors.slice(0,3)));assert.equal(p.errors.length,0);assert.equal(p.lines[169].quantity,170);
+  assert.equal(p.lines.length,170,JSON.stringify(p.errors.slice(0,3)));assert.equal(p.errors.length,0,JSON.stringify(p.errors.slice(0,5)));assert.equal(p.lines[169].quantity,170);
   assert.ok(!String(sheet.pageSetup.printArea).includes(':K'),'SKU should be outside corporate print area');
   console.log(type+' actual XLSX round trip passed: '+p.lines.length+' lines; print '+sheet.pageSetup.printArea);
  }

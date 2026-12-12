@@ -86,10 +86,13 @@ function parseDocumentExcel(sheet,type,materials){
  for(let r=6;r<=sheet.rowCount;r++){
   const no=documentImportCell(sheet,'C',r),description=documentImportText(documentImportCell(sheet,'D',r)),
    quantityRaw=documentImportCell(sheet,'G',r),unit=documentImportText(documentImportCell(sheet,'H',r)),
-   sku=documentImportText(skuColumn?documentImportCell(sheet,'K',r):'')||(returnSku?documentImportText(documentImportCell(sheet,'F',r)):''),
+   explicitSku=documentImportText(skuColumn?documentImportCell(sheet,'K',r):''),
    observation=documentImportText(documentImportCell(sheet,'J',r));
   const numbered=/^\d+$/.test(documentImportText(no))&&Number(no)>0;
   const hasQty=documentImportText(quantityRaw)!=='';
+  // Legacy Return sheets use F for SKU, but footer/signature cells can also
+  // occupy F. Only interpret F as a material code on an actual item row.
+  const sku=explicitSku||(returnSku&&(numbered||hasQty)?documentImportText(documentImportCell(sheet,'F',r)):'');
   // Blank pre-numbered slots and signature rows are not item records.
   if(!numbered&&!hasQty&&!sku)continue;
   if(!description&&!sku&&!hasQty)continue;

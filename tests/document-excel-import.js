@@ -8,3 +8,9 @@ values.D7='Copper Pipe';values.G7=2;values.K7='CU-001';p=ctx.parseDocumentExcel(
 const result=ctx.documentImportPlan({type:'request',parsed:{lines:[{material:catalogue[0],quantity:8,observation:'test'}]}},'merge',[{material_id:1,cantidad:1,notas:''},{material_id:2,cantidad:2}]);assert.equal(result.length,2);assert.equal(result[0].cantidad,8);
 assert.match(ctx.historySearchFilter('Copper'),/sku\.ilike\."%Copper%",description\.ilike\."%Copper%"/);
 assert.ok(ctx.historySearchFilter('C_26').includes('description.ilike.'));assert.equal(ctx.historySearchFilter('  '),'');console.log('Corporate import parser, merge, duplicate and search checks passed.');
+
+delete values.D7;delete values.G7;delete values.K7;delete values.K6;
+values.F5='SKU';values.F6='CU-001';values.F8='Signature / contact';
+p=ctx.parseDocumentExcel(sheet,'return',catalogue);
+assert.equal(p.lines.length,1);assert.equal(p.errors.length,0);
+console.log('Return footer is ignored; legacy F-column SKU is recognized.');

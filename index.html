@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-<link rel="stylesheet" href="./css/styles.css?v=8">
+<link rel="stylesheet" href="./css/styles.css?v=9">
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -83,7 +83,7 @@
           <div class="user-name" id="user-name-sidebar">–</div>
           <div class="user-role" id="user-role-sidebar">–</div>
         </div>
-        <button class="btn btn-ghost btn-sm" onclick="doLogout()" title="Sign out" style="padding:6px;font-size:16px">⎋</button>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()" title="Sign out" style="padding:6px;font-size:1rem">⎋</button>
       </div>
     </aside>
 
@@ -109,7 +109,7 @@
             <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value c-green" id="stat-approved">–</div><div class="stat-sub">This month</div></div>
             <div class="stat-card admin-only" style="display:none"><div class="stat-label">Active Sites</div><div class="stat-value c-blue" id="stat-projects">–</div><div class="stat-sub">Running</div></div>
           </div>
-          <div id="pending-banner" style="display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--yellow-bg);border:1px solid rgba(251,191,36,0.2);border-radius:var(--radius);margin-bottom:16px;font-size:13px;color:var(--yellow)">
+          <div id="pending-banner" style="display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--yellow-bg);border:1px solid rgba(251,191,36,0.2);border-radius:var(--radius);margin-bottom:16px;font-size:0.8125rem;color:var(--yellow)">
             <span id="pending-banner-text"></span>
             <button class="btn btn-xs" style="background:var(--yellow-bg);color:var(--yellow);border:1px solid rgba(251,191,36,0.3)" onclick="navigateTo('admin-usuarios')">Review →</button>
           </div>
@@ -169,7 +169,7 @@
 
     <hr class="section-divider">
 
-    <div style="font-size:13px;font-weight:600;margin-bottom:12px">Find Materials</div>
+    <div style="font-size:0.8125rem;font-weight:600;margin-bottom:12px">Find Materials</div>
 
     <div class="filter-bar">
       <input
@@ -199,7 +199,7 @@
 
     <hr class="section-divider">
 
-    <div style="font-size:13px;font-weight:600">Selected Materials</div>
+    <div style="font-size:0.8125rem;font-weight:600">Selected Materials</div>
     <div id="selected-order-items" class="selected-order-list"></div>
 
     <div style="margin-top:16px;display:flex;gap:9px;justify-content:flex-end">
@@ -383,7 +383,7 @@
               <hr class="section-divider">
               <div class="form-label" style="margin-bottom:6px">Add new category</div>
               <div class="inline-add">
-                <input type="text" class="form-input" id="new-cat-icon" placeholder="🧱" style="width:54px;flex:none;text-align:center;font-size:18px">
+                <input type="text" class="form-input" id="new-cat-icon" placeholder="🧱" style="width:54px;flex:none;text-align:center;font-size:1.125rem">
                 <input type="text" class="form-input" id="new-cat-name" placeholder="Category name" onkeydown="if(event.key==='Enter')addCategory()">
                 <button class="btn btn-primary btn-sm" onclick="addCategory()">Add</button>
               </div>
@@ -466,8 +466,8 @@
              ondragleave="this.classList.remove('drag-over')"
              ondrop="handleMaterialImageDrop(event)">
           <div id="img-placeholder">
-            <div style="font-size:26px;margin-bottom:5px">📷</div>
-            <div style="font-size:11px;color:var(--text3)">Click, drag an image here, or paste a screenshot</div>
+            <div style="font-size:1.625rem;margin-bottom:5px">📷</div>
+            <div style="font-size:0.6875rem;color:var(--text3)">Click, drag an image here, or paste a screenshot</div>
           </div>
           <img id="img-preview-el" class="img-preview" style="display:none">
           <input type="file" id="mat-img-file" accept="image/*" style="display:none" onchange="previewImage(this)">
@@ -529,7 +529,7 @@
         <button class="btn btn-ghost btn-sm" onclick="clearShareImageSelection()">Clear</button>
       </div>
 
-      <div id="share-image-counter" style="font-size:12px;color:var(--text2);margin-bottom:8px">0 products selected</div>
+      <div id="share-image-counter" style="font-size:0.75rem;color:var(--text2);margin-bottom:8px">0 products selected</div>
       <div id="share-product-list" class="share-product-list"></div>
     </div>
     <div class="modal-footer">
@@ -545,7 +545,7 @@
     <div class="modal-header"><span class="modal-title">New Category</span><button class="modal-close" onclick="closeModal('modal-category')">×</button></div>
     <div class="modal-body">
       <div class="two-col">
-        <div class="form-group"><label class="form-label">Icon</label><input type="text" class="form-input" id="modal-cat-icon" placeholder="🧱" maxlength="4" style="text-align:center;font-size:20px"></div>
+        <div class="form-group"><label class="form-label">Icon</label><input type="text" class="form-input" id="modal-cat-icon" placeholder="🧱" maxlength="4" style="text-align:center;font-size:1.25rem"></div>
         <div class="form-group"><label class="form-label">Name</label><input type="text" class="form-input" id="modal-cat-name" placeholder="Category name" onkeydown="if(event.key==='Enter')saveModalCategory()"></div>
       </div>
     </div>
@@ -641,19 +641,19 @@
 <script src="./js/orders.js"></script>
 <script src="./js/materials.js?v=2"></script>
 <script src="./js/users.js?v=2"></script>
-<script src="./js/projects-admin.js"></script>
+<script src="./js/projects-admin.js?v=30"></script>
 <script src="./js/documents.js?v=21"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
 <script src="./js/ui.js?v=3"></script>
-<script src="./js/permissions.js?v=5"></script>
-<script src="./js/workflow-v2.js?v=22"></script>
+<script src="./js/permissions.js?v=30"></script>
+<script src="./js/workflow-v2.js?v=30"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
 <script src="./js/app-stability.js?v=1"></script>
 <script src="./js/loading-state-fix.js?v=1"></script>
-<script src="./js/material-returns.js?v=9"></script>
-<script src="./js/project-documents.js?v=3"></script>
+<script src="./js/material-returns.js?v=30"></script>
+<script src="./js/project-documents.js?v=30"></script>
 <script src="./js/material-allocations.js?v=1"></script>
 </body>
 </html>

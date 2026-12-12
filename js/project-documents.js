@@ -1,31 +1,36 @@
 'use strict';
 // A separate, lazy-loaded register; never requests material line items for list pages.
-const SO_THEMES=Object.freeze({orange:'Smart Effects Orange',ocean:'Ocean Blue',forest:'Forest Green',violet:'Violet',slate:'Slate'});
+const SO_THEMES=Object.freeze({orange:'Smart Effects Orange',ocean:'Ocean Blue',forest:'Forest Green',violet:'Violet',slate:'Slate',midnight:'Midnight Blue (Dark)',charcoal:'Charcoal Orange (Dark)'});
+const SO_FONT_SIZES=Object.freeze({standard:'Standard',comfortable:'Comfortable (+6%)',large:'Large (+19%)',extra:'Extra large (+31%)'});
 const SO_DOC_PAGE_SIZE=25;
 let soDocOffset=0,soDocRequest=0;
 function applySavedAppearance(){
   const theme=currentProfile?.document_theme||'orange';
   document.documentElement.dataset.soTheme=Object.hasOwn(SO_THEMES,theme)?theme:'orange';
+  const size=currentProfile?.document_font_size||'comfortable';
+  document.documentElement.dataset.soFont=Object.hasOwn(SO_FONT_SIZES,size)?size:'comfortable';
 }
 function openMyAppearance(){
   if(!currentUser)return;
   const theme=document.documentElement.dataset.soTheme||'orange';
-  openWorkflowDialog('My Profile','<p style="margin-bottom:12px">Your personal identifier is used on documents you issue. Your theme is stored in your profile and follows you across devices.</p><label class="form-label" for="so-initials">Document identifier (2–6 letters or digits)</label><input class="form-input" id="so-initials" maxlength="6" autocomplete="off" value="'+wfEscape(currentProfile?.document_initials||'')+'"><label class="form-label" for="so-theme" style="margin-top:12px">Theme</label><select class="form-input" id="so-theme">'+Object.entries(SO_THEMES).map(([v,n])=>'<option value="'+v+'" '+(v===theme?'selected':'')+'>'+n+'</option>').join('')+'</select><div id="so-profile-status" aria-live="polite" style="margin-top:10px"></div>','<button class="btn btn-primary" id="so-save-profile" onclick="saveMyAppearance()">Save profile</button>');
+  openWorkflowDialog('My Profile','<p style="margin-bottom:12px">Your personal identifier is used on documents you issue. Your theme is stored in your profile and follows you across devices.</p><label class="form-label" for="so-initials">Document identifier (2–6 letters or digits)</label><input class="form-input" id="so-initials" maxlength="6" autocomplete="off" value="'+wfEscape(currentProfile?.document_initials||'')+'"><label class="form-label" for="so-theme" style="margin-top:12px">Theme</label><select class="form-input" id="so-theme">'+Object.entries(SO_THEMES).map(([v,n])=>'<option value="'+v+'" '+(v===theme?'selected':'')+'>'+n+'</option>').join('')+'</select><label class="form-label" for="so-font" style="margin-top:12px">Text size</label><select class="form-input" id="so-font">'+Object.entries(SO_FONT_SIZES).map(([v,n])=>'<option value="'+v+'" '+(v===(currentProfile?.document_font_size||'comfortable')?'selected':'')+'>'+n+'</option>').join('')+'</select><div id="so-profile-status" aria-live="polite" style="margin-top:10px"></div>','<button class="btn btn-primary" id="so-save-profile" onclick="saveMyAppearance()">Save profile</button>');
 }
 async function saveMyAppearance(){
   const theme=document.getElementById('so-theme')?.value;
+  const font=document.getElementById('so-font')?.value;
   const initials=(document.getElementById('so-initials')?.value||'').trim().toUpperCase();
   const status=document.getElementById('so-profile-status'),button=document.getElementById('so-save-profile');
-  if(!Object.hasOwn(SO_THEMES,theme))return;
+  if(!Object.hasOwn(SO_THEMES,theme)||!Object.hasOwn(SO_FONT_SIZES,font))return;
   if(initials&&!/^[A-Z0-9]{2,6}$/.test(initials)){status.textContent='Use 2–6 letters or digits.';return;}
   if(button.disabled)return;
-  if(theme===(currentProfile.document_theme||'orange')&&initials===(currentProfile.document_initials||'')){status.textContent='No changes.';return;}
+  if(theme===(currentProfile.document_theme||'orange')&&initials===(currentProfile.document_initials||'')&&font===(currentProfile.document_font_size||'comfortable')){status.textContent='No changes.';return;}
   button.disabled=true;
-  const {data,error}=await sb.rpc('save_my_document_profile',{p_initials:initials||null,p_theme:theme});
+  const {data,error}=await sb.rpc('save_my_appearance_v3',{p_initials:initials||null,p_theme:theme,p_font_size:font});
   button.disabled=false;
   if(error){status.textContent=error.message;return;}
   currentProfile.document_initials=data.document_initials;
   currentProfile.document_theme=data.document_theme;
+  currentProfile.document_font_size=data.document_font_size;
   applySavedAppearance();
   status.textContent='Profile saved.';
 }
@@ -81,7 +86,7 @@ async function loadProjectDocuments(reset=false){
   if(request!==soDocRequest||!results.isConnected)return;
   if(error){results.textContent=error.message;return;}
   const rows=data||[],more=rows.length>SO_DOC_PAGE_SIZE,visible=rows.slice(0,SO_DOC_PAGE_SIZE);
-  const body=visible.map(r=>'<tr><td>'+wfEscape(SO_DOCUMENT_LABELS[r.document_type]||r.document_type)+'</td><td><strong>'+wfEscape(r.order_number||(r.project_sequence?'Legacy #'+r.project_sequence:'Draft'))+'</strong><div style="font-size:10px;color:var(--text3)">'+wfEscape(r.document_name||'')+'</div></td><td>'+wfEscape(r.issuer_name||'—')+'</td><td>'+wfEscape(String(r.created_at||'').slice(0,10))+'</td><td>'+wfEscape(String(r.status).replaceAll('_',' '))+'</td><td>'+soRevision(r.revision)+'</td><td><button class="btn btn-secondary btn-xs" data-doc-type="'+wfEscape(r.document_type)+'" data-doc-id="'+wfEscape(r.document_id)+'">View</button></td></tr>').join('');
+  const body=visible.map(r=>'<tr><td>'+wfEscape(SO_DOCUMENT_LABELS[r.document_type]||r.document_type)+'</td><td><strong>'+wfEscape(r.order_number||(r.project_sequence?'Legacy #'+r.project_sequence:'Draft'))+'</strong><div style="font-size:0.625rem;color:var(--text3)">'+wfEscape(r.document_name||'')+'</div></td><td>'+wfEscape(r.issuer_name||'—')+'</td><td>'+wfEscape(String(r.created_at||'').slice(0,10))+'</td><td>'+wfEscape(String(r.status).replaceAll('_',' '))+'</td><td>'+soRevision(r.revision)+'</td><td><button class="btn btn-secondary btn-xs" data-doc-type="'+wfEscape(r.document_type)+'" data-doc-id="'+wfEscape(r.document_id)+'">View</button></td></tr>').join('');
   results.innerHTML=(visible.length?'<div class="table-wrap"><table><thead><tr><th>Type</th><th>Reference</th><th>Issuer</th><th>Date</th><th>Status</th><th>Rev.</th><th></th></tr></thead><tbody>'+body+'</tbody></table></div>':'<p>No matching documents.</p>')+'<div class="so-doc-pager"><button class="btn btn-secondary btn-sm" '+(soDocOffset?'':'disabled')+' id="so-doc-prev">Previous</button><span>Page '+(Math.floor(soDocOffset/SO_DOC_PAGE_SIZE)+1)+'</span><button class="btn btn-secondary btn-sm" '+(more?'':'disabled')+' id="so-doc-next">Next</button></div>';
   results.querySelector('#so-doc-prev').onclick=()=>{soDocOffset=Math.max(0,soDocOffset-SO_DOC_PAGE_SIZE);loadProjectDocuments();};
   results.querySelector('#so-doc-next').onclick=()=>{soDocOffset+=SO_DOC_PAGE_SIZE;loadProjectDocuments();};

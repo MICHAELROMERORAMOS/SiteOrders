@@ -40,7 +40,7 @@ function wfRoleLabel(){
 
 async function loadWorkflowContext(){
   workflowProjectIds=new Set();
-  if(isSupervisorRole()){
+  if(isSupervisorRole()||isWorkerRole()){
     const{data,error}=await sb.from('project_members').select('project_id').eq('user_id',currentUser.id);
     if(!error)(data||[]).forEach(r=>workflowProjectIds.add(Number(r.project_id)));
   }
@@ -78,12 +78,12 @@ function ensureWorkflowStyles(){
   style.textContent=`
     .wf-qty-grid{display:grid;grid-template-columns:repeat(4,minmax(80px,1fr));gap:8px;margin-top:7px}
     .wf-qty-box{padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg3)}
-    .wf-qty-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.45px}
-    .wf-qty-value{font-size:13px;font-weight:700;margin-top:2px}
+    .wf-qty-label{font-size:0.5625rem;color:var(--text3);text-transform:uppercase;letter-spacing:.45px}
+    .wf-qty-value{font-size:0.8125rem;font-weight:700;margin-top:2px}
     .wf-item{padding:12px 0;border-bottom:1px solid var(--border)}
     .wf-item:last-child{border-bottom:0}
-    .wf-alert{padding:9px 11px;border:1px solid var(--accent-border);background:var(--accent-bg);border-radius:8px;font-size:12px;margin-top:8px}
-    .wf-activity{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+    .wf-alert{padding:9px 11px;border:1px solid var(--accent-border);background:var(--accent-bg);border-radius:8px;font-size:0.75rem;margin-top:8px}
+    .wf-activity{padding:8px 0;border-bottom:1px solid var(--border);font-size:0.75rem}
     .wf-activity:last-child{border-bottom:0}
     .wf-project-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:330px;overflow:auto}
     @media(max-width:700px){.wf-qty-grid{grid-template-columns:1fr 1fr}.wf-project-grid{grid-template-columns:1fr}}
@@ -224,7 +224,7 @@ function navigateTo(page){
 }
 
 function populateProjectSelects(){
-  const allowed=isSupervisorRole()?allProjects.filter(p=>workflowProjectIds.has(Number(p.id))):allProjects;
+  const allowed=allProjects.filter(p=>workflowProjectAllowed(p.id));
   const orderSelect=document.getElementById('order-project');
   if(orderSelect){
     const v=orderSelect.dataset.pendingValue||orderSelect.value;
@@ -305,11 +305,11 @@ function renderOrderTable(orders,managed=false){
     const project=order.project_name_snapshot||order.proyectos?.nombre||'–';
     const requester=order.requested_by_name||'–';
     return `<tr>
-      <td><div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:700">${wfEscape(number)}</div>${order.document_name?`<div style="font-size:9px;color:var(--text3);margin-top:3px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${wfEscape(order.document_name)}</div>`:''}</td>
-      <td><div style="font-weight:500">${wfEscape(project)}</div>${order.delivery_date?`<div style="font-size:10px;color:var(--text3)">Due: ${wfEscape(wfFormatDate(order.delivery_date))}</div>`:''}</td>
-      ${managed?`<td style="font-size:12px;color:var(--text2)">${wfEscape(requester)}</td>`:''}
+      <td><div style="font-family:'DM Mono',monospace;font-size:0.6875rem;font-weight:700">${wfEscape(number)}</div>${order.document_name?`<div style="font-size:0.5625rem;color:var(--text3);margin-top:3px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${wfEscape(order.document_name)}</div>`:''}</td>
+      <td><div style="font-weight:500">${wfEscape(project)}</div>${order.delivery_date?`<div style="font-size:0.625rem;color:var(--text3)">Due: ${wfEscape(wfFormatDate(order.delivery_date))}</div>`:''}</td>
+      ${managed?`<td style="font-size:0.75rem;color:var(--text2)">${wfEscape(requester)}</td>`:''}
       <td>${statusBadge(order.status)}${order.urgencia&&order.urgencia!=='normal'?` <span class="badge ${order.urgencia==='critical'?'badge-red':'badge-yellow'}">${wfEscape(order.urgencia)}</span>`:''}</td>
-      <td style="font-size:11px;color:var(--text2)">${wfEscape(wfFormatDate(order.created_at))}</td>
+      <td style="font-size:0.6875rem;color:var(--text2)">${wfEscape(wfFormatDate(order.created_at))}</td>
       <td><button class="btn btn-ghost btn-sm" onclick="viewOrderById(${Number(order.id)})">View →</button></td>
     </tr>`;
   }).join('');
@@ -343,7 +343,7 @@ async function viewOrder(order){
     const actualAlt=alt?allMaterials.find(m=>Number(m.id)===Number(alt.alternative_material_id)):null;
     return `<div class="wf-item">
       <div style="display:flex;gap:9px;align-items:flex-start">
-        <div style="flex:1"><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${wfEscape(item.material_code_snapshot||item.materiales?.id_material||'')}</div><div style="font-weight:700">${wfEscape(item.material_name_snapshot||item.materiales?.nombre||'–')}</div></div>
+        <div style="flex:1"><div style="font-size:0.625rem;color:var(--text3);font-family:'DM Mono',monospace">${wfEscape(item.material_code_snapshot||item.materiales?.id_material||'')}</div><div style="font-weight:700">${wfEscape(item.material_name_snapshot||item.materiales?.nombre||'–')}</div></div>
         ${canProposeAlternative(order)?`<button class="btn btn-secondary btn-xs" onclick="openAlternativeDialog(${order.id},${item.id})">Alternative</button>`:''}
       </div>
       <div class="wf-qty-grid">
@@ -352,15 +352,15 @@ async function viewOrder(order){
         <div class="wf-qty-box"><div class="wf-qty-label">Received</div><div class="wf-qty-value">${received} ${wfEscape(unit)}</div></div>
         <div class="wf-qty-box"><div class="wf-qty-label">Outstanding</div><div class="wf-qty-value">${outstanding} ${wfEscape(unit)}</div></div>
       </div>
-      ${item.observation||item.notas?`<div style="font-size:11px;color:var(--text2);margin-top:7px">${wfEscape(item.observation||item.notas)}</div>`:''}
+      ${item.observation||item.notas?`<div style="font-size:0.6875rem;color:var(--text2);margin-top:7px">${wfEscape(item.observation||item.notas)}</div>`:''}
       ${alt?`<div class="wf-alert"><b>Store alternative:</b> ${wfEscape(actualAlt?.nombre||'Material #'+alt.alternative_material_id)} · ${wfEscape(alt.status)}${alt.reason?`<br>${wfEscape(alt.reason)}`:''}${alt.status==='pending'&&canDecideAlternative(order)?`<div style="margin-top:7px;display:flex;gap:6px"><button class="btn btn-danger btn-xs" onclick="decideAlternative(${alt.id},'rejected')">Reject</button><button class="btn btn-success btn-xs" onclick="decideAlternative(${alt.id},'approved')">Approve</button></div>`:''}</div>`:''}
     </div>`;
   }).join('');
 
   const activityHtml=activity.length?activity.map(a=>{
     const d=a.details||{};
-    return `<div class="wf-activity"><div style="font-weight:600">${wfEscape(d.message||String(a.action||'').replaceAll('_',' '))}</div><div style="font-size:10px;color:var(--text3);margin-top:2px">${wfEscape(d.actor_name||'System')} · ${wfEscape(wfFormatDate(a.created_at))}</div></div>`;
-  }).join(''):'<div style="font-size:12px;color:var(--text3)">No activity yet.</div>';
+    return `<div class="wf-activity"><div style="font-weight:600">${wfEscape(d.message||String(a.action||'').replaceAll('_',' '))}</div><div style="font-size:0.625rem;color:var(--text3);margin-top:2px">${wfEscape(d.actor_name||'System')} · ${wfEscape(wfFormatDate(a.created_at))}</div></div>`;
+  }).join(''):'<div style="font-size:0.75rem;color:var(--text3)">No activity yet.</div>';
 
   const requester=order.requested_by_name||'–';
   const creator=order.created_by_name_snapshot||requester;
@@ -374,10 +374,10 @@ async function viewOrder(order){
       <div><div class="wf-qty-label">REQUIRED BY</div><div>${wfEscape(wfFormatDate(order.delivery_date))}</div></div>
       ${order.notas?`<div style="grid-column:1/-1"><div class="wf-qty-label">NOTES</div><div>${wfEscape(order.notas)}</div></div>`:''}
     </div>
-    <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Materials</div>
+    <div style="font-size:0.6875rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Materials</div>
     ${itemHtml||'<div class="empty-state"><div class="empty-text">No items</div></div>'}
     <hr class="section-divider">
-    <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Activity</div>
+    <div style="font-size:0.6875rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Activity</div>
     ${activityHtml}`;
 
   let footer='';
@@ -544,7 +544,7 @@ async function openDispatchDialog(orderId){
     const altMat=alt?allMaterials.find(m=>Number(m.id)===Number(alt.alternative_material_id)):null;
     return `<div class="wf-item" data-dispatch-item="${i.id}">
       <div style="font-weight:700">${wfEscape(i.material_name_snapshot||i.materiales?.nombre||'Material')}</div>
-      <div style="font-size:11px;color:var(--text3)">Outstanding: ${outstanding} ${wfEscape(i.unit_snapshot||i.materiales?.unidad_medida||'')}</div>
+      <div style="font-size:0.6875rem;color:var(--text3)">Outstanding: ${outstanding} ${wfEscape(i.unit_snapshot||i.materiales?.unidad_medida||'')}</div>
       ${altMat?`<div class="wf-alert">Approved alternative: <b>${wfEscape(altMat.nombre)}</b></div>`:''}
       <div class="two-col" style="margin-top:8px">
         <div class="form-group" style="margin:0"><label class="form-label">Dispatch now</label><input class="form-input wf-dispatch-qty" type="number" min="0" max="${outstanding}" step="any" value="0"></div>
@@ -577,7 +577,7 @@ async function openReceiptDialog(dispatchId){
     const i=byId.get(di.pedido_item_id)||{};
     return `<div class="wf-item" data-receipt-item="${di.id}">
       <div style="font-weight:700">${wfEscape(i.material_name_snapshot||'Material')}</div>
-      <div style="font-size:11px;color:var(--text3)">Store dispatched: ${wfNumber(di.quantity_dispatched)} ${wfEscape(i.unit_snapshot||'')}</div>
+      <div style="font-size:0.6875rem;color:var(--text3)">Store dispatched: ${wfNumber(di.quantity_dispatched)} ${wfEscape(i.unit_snapshot||'')}</div>
       <div class="two-col" style="margin-top:8px">
         <div class="form-group" style="margin:0"><label class="form-label">Actually received</label><input class="form-input wf-received-qty" type="number" min="0" max="${wfNumber(di.quantity_dispatched)}" step="any" value="${wfNumber(di.quantity_dispatched)}"></div>
         <div class="form-group" style="margin:0"><label class="form-label">Observation</label><input class="form-input wf-received-note" placeholder="Missing, damaged, etc."></div>
@@ -628,7 +628,7 @@ function renderAdminMaterials(){
   const search=(document.getElementById('search-admin-mat')?.value||'').toLowerCase();
   const cat=document.getElementById('filter-admin-cat')?.value||'';
   const filtered=allMaterials.filter(m=>(!search||m.nombre.toLowerCase().includes(search)||(m.id_material||'').toLowerCase().includes(search))&&(!cat||String(m.categoria_id)===String(cat)));
-  c.innerHTML=filtered.length?`<div class="table-wrap"><table><thead><tr><th>Code</th><th>Material</th><th>Category</th><th>Unit</th></tr></thead><tbody>${filtered.map(m=>`<tr><td style="font-family:'DM Mono',monospace;font-size:11px">${wfEscape(m.id_material||'')}</td><td>${wfEscape(m.nombre)}</td><td>${wfEscape(m.categorias?.nombre||'–')}</td><td>${wfEscape(m.unidad_medida||'–')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty-state"><div class="empty-text">No materials found.</div></div>';
+  c.innerHTML=filtered.length?`<div class="table-wrap"><table><thead><tr><th>Code</th><th>Material</th><th>Category</th><th>Unit</th></tr></thead><tbody>${filtered.map(m=>`<tr><td style="font-family:'DM Mono',monospace;font-size:0.6875rem">${wfEscape(m.id_material||'')}</td><td>${wfEscape(m.nombre)}</td><td>${wfEscape(m.categorias?.nombre||'–')}</td><td>${wfEscape(m.unidad_medida||'–')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty-state"><div class="empty-text">No materials found.</div></div>';
 }
 
 function openMaterialModal(mat=null){
@@ -703,16 +703,16 @@ function renderUsersList(){
 
     let roleControl='';
     if(targetIsOwner){
-      roleControl='<span class="badge badge-orange">👑 Owner</span><div style="font-size:10px;color:var(--text3);margin-top:4px">Protected account</div>';
+      roleControl='<span class="badge badge-orange">👑 Owner</span><div style="font-size:0.625rem;color:var(--text3);margin-top:4px">Protected account</div>';
     }else if(self&&targetIsAdmin){
       roleControl='<span class="badge badge-orange">⭐ Administrator (you)</span>';
     }else if(protectedAdmin){
-      roleControl='<span class="badge badge-orange">⭐ Administrator</span><div style="font-size:10px;color:var(--text3);margin-top:4px">Owner controlled</div>';
+      roleControl='<span class="badge badge-orange">⭐ Administrator</span><div style="font-size:0.625rem;color:var(--text3);margin-top:4px">Owner controlled</div>';
     }else{
       const adminOption=actorIsOwner
         ? `<option value="admin" ${role==='admin'?'selected':''}>Administrator</option>`
         : '';
-      roleControl=`<select class="form-input" style="width:150px;font-size:12px" onchange="changeUserRole('${u.id}',this.value)" ${u.status==='pendiente'?'disabled':''}>
+      roleControl=`<select class="form-input" style="width:150px;font-size:0.75rem" onchange="changeUserRole('${u.id}',this.value)" ${u.status==='pendiente'?'disabled':''}>
         <option value="encargado" ${role==='worker'?'selected':''}>Worker</option>
         <option value="supervisor" ${role==='supervisor'?'selected':''}>Supervisor</option>
         <option value="store" ${role==='store'?'selected':''}>Store</option>
@@ -721,7 +721,7 @@ function renderUsersList(){
     }
 
     if(role==='worker'&&!targetIsOwner&&!protectedAdmin){
-      roleControl+='<label style="display:block;margin-top:6px;font-size:11px"><input type="checkbox" '+(u.document_authorized?'checked':'')+' '+(u.status!=='activo'?'disabled':'')+' onchange="setUserDocumentAuthorization(\''+u.id+'\',this.checked)"> Authorized to issue documents</label>';
+      roleControl+='<label style="display:block;margin-top:6px;font-size:0.6875rem"><input type="checkbox" '+(u.document_authorized?'checked':'')+' '+(u.status!=='activo'?'disabled':'')+' onchange="setUserDocumentAuthorization(\''+u.id+'\',this.checked)"> Authorized to issue documents</label>';
     }
     const status=u.status==='activo'
       ? '<span class="badge badge-green">Active</span>'
@@ -729,17 +729,17 @@ function renderUsersList(){
         ? '<span class="badge badge-yellow">Pending</span>'
         : '<span class="badge badge-red">Inactive</span>';
 
-    const projectBtn=role==='supervisor'&&!targetIsOwner&&!protectedAdmin
-      ? `<button class="btn btn-secondary btn-xs" onclick="openSupervisorProjects('${u.id}','${String(u.full_name||'Supervisor').replace(/'/g,"&#39;")}')">Projects</button>`
+    const projectBtn=['admin','supervisor','worker'].includes(role)&&u.status==='activo'
+      ? `<button class="btn btn-secondary btn-xs" onclick="openSupervisorProjects('${u.id}')">Projects</button>`
       : '';
 
     let toggle='';
     if(targetIsOwner){
-      toggle='<span style="font-size:11px;color:var(--text3)">Protected</span>';
+      toggle='<span style="font-size:0.6875rem;color:var(--text3)">Protected</span>';
     }else if(self){
-      toggle='<span style="font-size:11px;color:var(--text3)">—</span>';
+      toggle='<span style="font-size:0.6875rem;color:var(--text3)">—</span>';
     }else if(protectedAdmin){
-      toggle='<span style="font-size:11px;color:var(--text3)">Owner only</span>';
+      toggle='<span style="font-size:0.6875rem;color:var(--text3)">Owner only</span>';
     }else if(u.status==='pendiente'){
       toggle=`<button class="btn btn-success btn-xs" onclick="approveUser('${u.id}')">Approve</button>`;
     }else{
@@ -747,13 +747,13 @@ function renderUsersList(){
     }
 
     const ownerMark=targetIsOwner
-      ? ' <span title="Application owner" style="font-size:12px">👑</span>'
+      ? ' <span title="Application owner" style="font-size:0.75rem">👑</span>'
       : '';
 
     return `<tr>
       <td>
         <b>${wfEscape(u.full_name||'–')}${ownerMark}</b>
-        <div style="font-size:10px;color:var(--text3)">${wfEscape(u.email||'')}</div>
+        <div style="font-size:0.625rem;color:var(--text3)">${wfEscape(u.email||'')}</div>
       </td>
       <td>${roleControl}</td>
       <td>${status}</td>
@@ -767,7 +767,9 @@ function renderUsersList(){
   </table></div>`;
 }
 
-async function openSupervisorProjects(userId,name){
+async function openSupervisorProjects(userId){
+  if(!isAdminRole())return;
+  const name=allUsers.find(u=>u.id===userId)?.full_name||'Team member';
   const{data:assigned,error}=await sb.from('project_members').select('project_id').eq('user_id',userId);
   if(error)return alert(error.message);
   const set=new Set((assigned||[]).map(x=>Number(x.project_id)));
@@ -777,14 +779,14 @@ async function openSupervisorProjects(userId,name){
 
 async function saveSupervisorProjects(userId){
   const ids=[...document.querySelectorAll('.wf-project-check:checked')].map(x=>Number(x.value));
-  const del=await sb.from('project_members').delete().eq('user_id',userId);
-  if(del.error)return alert(del.error.message);
-  if(ids.length){
-    const ins=await sb.from('project_members').insert(ids.map(project_id=>({project_id,user_id:userId})));
-    if(ins.error)return alert(ins.error.message);
-  }
+  const button=document.querySelector('#workflow-v2-footer .btn-primary');if(button?.disabled)return;
+  if(button)button.disabled=true;
+  const {error}=await sb.rpc('admin_set_user_projects',{p_user_id:userId,p_project_ids:ids});
+  if(button)button.disabled=false;
+  if(error)return alert(error.message);
+  if(userId===currentUser.id){await loadWorkflowContext();populateProjectSelects();}
   closeModal('modal-workflow-v2');
-  alert('Supervisor projects updated.');
+  alert('Projects updated.');
 }
 
 // Compatibility: legacy UI may still call this function. Workflow changes go through RPCs.

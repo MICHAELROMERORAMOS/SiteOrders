@@ -71,3 +71,11 @@ async function testSequenceEditor(){
   console.log('Personal and project next-number editor checks passed.');
 }
 testSequenceEditor().catch(error=>{console.error(error);process.exitCode=1;});
+
+context.currentProfile={role:'encargado',status:'activo',document_authorized:true,document_theme:'midnight',document_font_size:'large'};
+assert.equal(vm.runInContext('workflowProjectAllowed(1)',context),true);
+assert.equal(vm.runInContext('workflowProjectAllowed(2)',context),false);
+vm.runInContext('applySavedAppearance()',context);
+assert.equal(context.document.documentElement.dataset.soTheme,'midnight');
+assert.equal(context.document.documentElement.dataset.soFont,'large');
+console.log('Installer project scope and dark theme checks passed.');

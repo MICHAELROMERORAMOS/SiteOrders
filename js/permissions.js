@@ -19,8 +19,8 @@ function canManageProjects(){return isAdminRole();}
 function canManageSettings(){return isAdminRole();}
 
 function workflowProjectAllowed(projectId){
-  if(isAdminRole()||isStoreRole()||isWorkerRole())return true;
-  if(!isSupervisorRole())return false;
+  if(isAdminRole()||isStoreRole())return true;
+  if(!isSupervisorRole()&&!isWorkerRole())return false;
   return workflowProjectIds instanceof Set && workflowProjectIds.has(Number(projectId));
 }
 

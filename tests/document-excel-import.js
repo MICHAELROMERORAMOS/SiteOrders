@@ -20,3 +20,23 @@ delete values.F5;delete values.F6;delete values.F8;delete values.K6;values.D6='N
 const css=fs.readFileSync('css/styles.css','utf8');const modal=css.match(/#modal-workflow-v2\.so-workspace>\.modal\{([^}]+)\}/);assert.ok(modal);assert.ok(modal[1].includes('1180px'));assert.ok(modal[1].includes('max-height:94vh'));assert.ok(modal[1].includes('height:auto'));assert.ok(!modal[1].includes('height:100%'));console.log('Large dialog matches Material Return dimensions.');
 
 assert.equal(ctx.documentImportWorkbookSheet({worksheets:[sheet]},'allocation'),sheet);assert.throws(()=>ctx.documentImportWorkbookSheet({worksheets:[{name:'Project Transactions'}]},'request'),/separate importer/);console.log('Shared corporate template and separate transaction format verified.');
+
+const countCatalogue=[{id:36,id_material:'ARVWM-H036/NR3DCA',nombre:'ARVWM-H036/NR3DCA',unidad_medida:'unit'},{id:45,id_material:'ARVWM-H045/NR3DCA',nombre:'ARVWM-H045/NR3DCA',unidad_medida:'unit'}];
+const countCells={C6:1,D6:countCatalogue[0].nombre,G6:8,H6:'Nos.',C7:2,D7:countCatalogue[1].nombre,G7:3,H7:'Nos.',K5:'Material ID / SKU'};
+const countSheet={name:'MATERIAL ALLOCATION',rowCount:7,getCell(a){return {value:countCells[a]??null,text:String(countCells[a]??'')};}};
+for(const type of ['request','return','allocation']){
+ const parsed=ctx.parseDocumentExcel(countSheet,type,countCatalogue);
+ assert.equal(parsed.errors.length,0);assert.equal(parsed.lines.length,2);
+ assert.equal(parsed.lines[0].material.id,36);assert.equal(parsed.lines[1].material.id,45);
+ assert.equal(parsed.lines[0].isNew,false);assert.equal(parsed.lines[1].isNew,false);
+ assert.equal(parsed.lines[0].quantity,8);assert.equal(parsed.lines[0].material.unidad_medida,'unit');
+}
+for(const alias of ['Nos.','Nos','pcs','Pieces','Units','Each','Ea.','PC','No.'])assert.equal(ctx.documentUnitsMatch(alias,'unit'),true);
+for(const unit of ['m','kg','box','pair','set','dozen','m2'])assert.equal(ctx.documentUnitsMatch(unit,'unit'),false);
+countCells.K6=countCatalogue[0].id_material;countCells.H6='pcs';assert.equal(ctx.parseDocumentExcel(countSheet,'allocation',countCatalogue).errors.length,0);
+countCells.H6='box';assert.equal(ctx.parseDocumentExcel(countSheet,'allocation',countCatalogue).errors.length,1);
+countCells.H6='Nos.';delete countCells.K6;countCells.D6='New equipment';
+const created=ctx.parseDocumentExcel(countSheet,'allocation',countCatalogue).lines[0];
+assert.equal(created.isNew,true);assert.equal(created.material.unidad_medida,'unit');
+assert.equal(ctx.generatedImportSku('New equipment','Nos.'),ctx.generatedImportSku('New equipment','pcs'));
+console.log('Count unit equivalence, actual model examples, and incompatible units passed.');

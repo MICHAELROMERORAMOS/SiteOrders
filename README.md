@@ -101,3 +101,5 @@ The common corporate template uses the same columns C:J and supplementary SKU K 
 
 ## Integrated Project Documents and sidebar
 Project Documents and its Historical Transactions view are normal pages in the main content area. Document editors/details and import confirmation retain their existing dialogs. The header sidebar button collapses desktop navigation and remembers its state locally; mobile keeps its existing temporary overlay. No database changes or additional requests.
+
+Corporate document imports recognize equivalent count units (Nos., pcs, unit, each, etc.) without changing quantities or existing catalogue units. Newly imported count-based items use unit. Other units and pack sizes remain distinct. Validation errors are displayed before the preview table.

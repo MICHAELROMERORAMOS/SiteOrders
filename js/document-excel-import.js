@@ -17,10 +17,19 @@ function extendDocumentPrintArea(sheet,lastRow){
 function documentImportText(v){return String(v??'').trim();}
 function documentImportKey(v){return documentImportText(v).toLowerCase().replace(/\s+/g,' ');}
 function documentSkuKey(v){return documentImportText(v).toUpperCase();}
+// Count aliases are equivalent at a factor of one. Never convert packages,
+// lengths, weights or other physical units automatically.
+const SO_COUNT_UNIT_ALIASES=new Set(['no','nos','number','numbers','pc','pcs','piece','pieces','unit','units','each','ea']);
+function documentUnitKey(value){
+ const key=documentImportKey(value);
+ return SO_COUNT_UNIT_ALIASES.has(key.replace(/\.$/,''))?'unit':key;
+}
+function documentUnitsMatch(a,b){return documentUnitKey(a)===documentUnitKey(b);}
+function documentNewUnit(value){return documentUnitKey(value)==='unit'?'unit':documentImportText(value);}
 function generatedImportSku(name,unit){
  // Stable internal identifier for older workbooks that lack the original code.
  let h=14695981039346656037n;
- for(const c of documentImportKey(name)+'\u001f'+documentImportKey(unit)){h^=BigInt(c.codePointAt(0));h=BigInt.asUintN(64,h*1099511628211n);}
+ for(const c of documentImportKey(name)+'\u001f'+documentUnitKey(unit)){h^=BigInt(c.codePointAt(0));h=BigInt.asUintN(64,h*1099511628211n);}
  return 'IMP-'+h.toString(16).toUpperCase().padStart(16,'0');
 }
 function importCategoryOptions(){
@@ -118,9 +127,9 @@ function parseDocumentExcel(sheet,type,materials){
   if(sku){material=skuMap.get(documentSkuKey(sku));}
   else{
    const named=nameMap.get(documentImportKey(description))||[];
-   const candidates=unit?named.filter(m=>documentImportKey(m.unidad_medida)===documentImportKey(unit)):named;
+   const candidates=unit?named.filter(m=>documentUnitsMatch(m.unidad_medida,unit)):named;
    if(candidates.length>1){errors.push({row:r,reason:'Ambiguous description; fill SKU: '+description});continue;}
-   if(named.length&&!candidates.length){errors.push({row:r,reason:'Unit mismatch; fill correct SKU or unit: '+description});continue;}
+   if(named.length&&!candidates.length){errors.push({row:r,reason:'Unit mismatch for '+description+' (Excel: '+unit+'; catalogue: '+[...new Set(named.map(m=>m.unidad_medida))].join(', ')+'). Check the unit.'});continue;}
    material=candidates[0];
   }
   if(!material){
@@ -128,15 +137,15 @@ function parseDocumentExcel(sheet,type,materials){
    if(description.length>2000||unit.length>50||sku.length>150){errors.push({row:r,reason:'Material details exceed the allowed length.'});continue;}
    const newSku=documentSkuKey(sku)||generatedImportSku(description,unit);
    generated=!sku;
-   material=skuMap.get(newSku)||{id:null,id_material:newSku,nombre:description,descripcion:description,unidad_medida:unit};
+   material=skuMap.get(newSku)||{id:null,id_material:newSku,nombre:description,descripcion:description,unidad_medida:documentNewUnit(unit)};
   }
-  if(unit&&documentImportKey(unit)!==documentImportKey(material.unidad_medida)){errors.push({row:r,reason:'Unit mismatch for '+material.id_material+' (catalogue: '+material.unidad_medida+')'});continue;}
+  if(unit&&!documentUnitsMatch(unit,material.unidad_medida)){errors.push({row:r,reason:'Unit mismatch for '+material.id_material+' (Excel: '+unit+'; catalogue: '+material.unidad_medida+')'});continue;}
   if(description&&![documentImportKey(material.nombre),documentImportKey(material.descripcion)].includes(documentImportKey(description))){errors.push({row:r,reason:'SKU and description do not match the current catalogue: '+sku});continue;}
   const itemKey=documentSkuKey(material.id_material);
   if(seen.has(itemKey)){errors.push({row:r,reason:'Repeated material: '+material.id_material+'. Combine quantities in one row.'});continue;}
   seen.add(itemKey);
   if(type==='return'&&observation)ignored++;
-  lines.push({row:r,material,quantity,isNew:material.id===null,generated,observation:type==='return'?'':observation});
+  lines.push({row:r,material,quantity,isNew:material.id===null,generated,sourceUnit:unit,observation:type==='return'?'':observation});
  }
  return {lines,errors,ignored,project:documentImportText(documentImportCell(sheet,'J',3)),reference:documentImportText(documentImportCell(sheet,'J',2)),sourceType:documentImportText(sheet.name)};
 }
@@ -187,8 +196,10 @@ function renderDocumentExcelPreview(){
  const project=allProjects.find(p=>Number(p.id)===state.project);
  const code=bulkProjectCode(parsed.project),destinationCode=bulkProjectCode(project?.codigo);
  const mismatch=!!(code&&destinationCode&&code!==destinationCode);
+ const normalized=parsed.lines.filter(l=>l.sourceUnit&&documentImportKey(l.sourceUnit)!==documentImportKey(l.material.unidad_medida)&&documentUnitsMatch(l.sourceUnit,l.material.unidad_medida)).length;
+ const errors=parsed.errors.length?'<div role="alert"><strong>Correct the following Excel rows before importing:</strong>'+parsed.errors.slice(0,30).map(e=>'<p class="wf-alert">Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('')+'</div>':'';
  const body=parsed.lines.slice(0,30).map(l=>'<tr><td>'+l.row+'</td><td>'+wfEscape(l.material.id_material)+'</td><td>'+wfEscape(l.material.nombre)+'</td><td>'+wfEscape(l.quantity)+'</td><td>'+wfEscape(l.material.unidad_medida)+'</td><td>'+(l.isNew?'<span class="so-import-new">'+(l.generated?'New · internal SKU':'New')+'</span>':'Existing')+'</td></tr>').join('');
- document.getElementById('so-document-import-preview').innerHTML='<p><strong>'+parsed.lines.length+'</strong> valid rows · '+parsed.errors.length+' errors · '+plan.length+' final document lines · '+newLines.length+' new materials</p><p>Excel project: '+wfEscape(parsed.project||'Not specified')+'<br>Source worksheet: '+wfEscape(parsed.sourceType||'Corporate document')+'<br>Excel reference: '+wfEscape(parsed.reference||'Not specified')+'<br>Destination: '+wfEscape(formatProjectLabel(project?.codigo,project?.nombre))+'</p>'+(mismatch?'<p class="wf-alert">The source Excel has a different project code. Only proceed if you intend to reuse its materials in this project.</p>':'')+'<p>The form retains its selected project, date, receiver and workflow. Supplier and delivered quantities are not imported.</p>'+(parsed.ignored?'<p class="wf-alert">Return observations are not supported and will not be imported.</p>':'')+(overLimit?'<p class="wf-alert">Maximum '+SO_EXCEL_IMPORT_LIMIT+' lines per document. Split the Excel into separate documents.</p>':'')+'<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Excel row</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th><th>Catalogue</th></tr></thead><tbody>'+body+'</tbody></table></div><p>First 30 valid rows shown.</p>'+parsed.errors.slice(0,30).map(e=>'<p class="wf-alert">Row '+e.row+': '+wfEscape(e.reason)+'</p>').join('');
+ document.getElementById('so-document-import-preview').innerHTML='<p><strong>'+parsed.lines.length+'</strong> valid rows · '+parsed.errors.length+' errors · '+plan.length+' final document lines · '+newLines.length+' new materials</p>'+errors+(normalized?'<p>'+normalized+' rows matched equivalent count units. Catalogue units are retained; quantities are unchanged.</p>':'')+'<p>Excel project: '+wfEscape(parsed.project||'Not specified')+'<br>Source worksheet: '+wfEscape(parsed.sourceType||'Corporate document')+'<br>Excel reference: '+wfEscape(parsed.reference||'Not specified')+'<br>Destination: '+wfEscape(formatProjectLabel(project?.codigo,project?.nombre))+'</p>'+(mismatch?'<p class="wf-alert">The source Excel has a different project code. Only proceed if you intend to reuse its materials in this project.</p>':'')+'<p>The form retains its selected project, date, receiver and workflow. Supplier and delivered quantities are not imported.</p>'+(parsed.ignored?'<p class="wf-alert">Return observations are not supported and will not be imported.</p>':'')+(overLimit?'<p class="wf-alert">Maximum '+SO_EXCEL_IMPORT_LIMIT+' lines per document. Split the Excel into separate documents.</p>':'')+'<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Excel row</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th><th>Catalogue</th></tr></thead><tbody>'+body+'</tbody></table></div><p>First 30 valid rows shown.</p>';
  document.getElementById('so-document-import-confirm').disabled=!parsed.lines.length||!!parsed.errors.length||overLimit||state.busy||(newLines.length&&!Number(category.value))||!documentImportMatchesContext(state);
 }
 async function applyDocumentExcel(){

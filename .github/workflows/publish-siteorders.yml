@@ -1,0 +1,53 @@
+name: Publish SiteOrders (manual recovery)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: siteorders-pages-manual
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate frontend
+        run: |
+          set -e
+          for f in js/*.js; do node --check "$f"; done
+          node tests/allocation-overview.js
+      - uses: actions/configure-pages@v5
+      - name: Prepare static site
+        run: |
+          mkdir -p _site
+          cp index.html .nojekyll _site/
+          cp -R assets css js _site/
+          printf '%s\n' "$GITHUB_SHA" > _site/release.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deployment
+        with:
+          timeout: 1800000
+      - name: Verify published release
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -eu
+          for i in $(seq 1 12); do
+            if [ "$(curl -fsSL --max-time 15 "${SITE_URL%/}/release.txt?v=$GITHUB_SHA" || true)" = "$GITHUB_SHA" ]; then
+              echo "Published commit verified: $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Public release marker not yet verified" >&2
+          exit 1

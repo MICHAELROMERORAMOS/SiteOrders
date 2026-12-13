@@ -11,6 +11,7 @@ on:
       - feature/bulk-material-import
       - feature/corporate-document-import
       - feature/import-catalog-materials
+      - feature/simple-inventory-import
       - main
   pull_request:
     branches:

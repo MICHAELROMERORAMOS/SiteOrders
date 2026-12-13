@@ -551,8 +551,8 @@ document.getElementById('order-detail-body').innerHTML = `
   }else if(isAdmin&&order.status==='approved'){
     footer.innerHTML=`<button class="btn btn-primary" onclick="updateOrderStatus(${order.id},'delivered')">Mark Delivered</button>`;
   }
-  footer.innerHTML+=`<button class="btn btn-secondary btn-sm" onclick="downloadOrderExcel()" title="Download Excel">⬇ Excel</button>`;
-  footer.innerHTML+=`<button class="btn btn-secondary btn-sm" onclick="downloadOrderPDF()" title="Download PDF">⬇ PDF</button>`;
+  footer.innerHTML+=`<button class="btn btn-secondary btn-sm" onclick="requestDocumentExport('request','excel')" title="Download Excel">⬇ Excel</button>`;
+  footer.innerHTML+=`<button class="btn btn-secondary btn-sm" onclick="requestDocumentExport('request','pdf')" title="Download PDF">⬇ PDF</button>`;
   footer.innerHTML+=`<button class="btn btn-ghost" onclick="closeModal('modal-order-detail')">Close</button>`;
   openModal('modal-order-detail');
 }

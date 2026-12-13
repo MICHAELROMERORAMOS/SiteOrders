@@ -2,6 +2,36 @@
 
 function documentRevisionSuffix(revision){const n=Number(revision);return Number.isSafeInteger(n)&&n>0?'_R'+String(n).padStart(2,'0'):'';}
 function revisedDocumentName(base,revision){return String(base??'').trim()+documentRevisionSuffix(revision);}
+// Ask on every export. No stored preference and no document revision changes.
+let soPendingDocumentExport=null;
+function requestDocumentExport(type,format){
+ const exports={request:{pdf:downloadOrderPDF,excel:downloadOrderExcel},allocation:{pdf:downloadAllocationPDF,excel:downloadAllocationExcel},return:{pdf:downloadMaterialReturnPDF,excel:downloadMaterialReturnExcel}};
+ const action=exports[type]?.[format];if(!action)return;
+ soPendingDocumentExport=action;
+ document.getElementById('so-export-include-sku').checked=false;
+ document.getElementById('so-export-title').textContent='Export '+({request:'Material Request',allocation:'Material Allocation',return:'Material Return'}[type])+' '+(format==='pdf'?'PDF':'Excel');
+ openModal('so-document-export-options');
+}
+function cancelDocumentExport(){soPendingDocumentExport=null;closeModal('so-document-export-options');}
+function confirmDocumentExport(){
+ const action=soPendingDocumentExport,includeSku=document.getElementById('so-export-include-sku').checked===true;
+ cancelDocumentExport();if(action)return action(includeSku);
+}
+function documentExportRow(values,skuIndex,includeSku=false){return includeSku===true?values:values.filter((_,index)=>index!==skuIndex);}
+function setDocumentExportSku(sheet,includeSku,skus,firstRow=6){
+ // K stays optional and does not change the corporate C:J import layout.
+ sheet.getCell('K5').value=null;
+ if(includeSku!==true)return;
+ addDocumentImportSkuColumn(sheet);
+ skus.forEach((sku,index)=>{
+  const row=firstRow+index,cell=sheet.getCell('K'+row);
+  cell.style=JSON.parse(JSON.stringify(sheet.getCell('H'+row).style||{}));
+  cell.numFmt='@';cell.value=String(sku??'');
+ });
+ const area=sheet.pageSetup.printArea;
+ if(area&&/^[A-Z]+\d+:J\d+$/i.test(area))sheet.pageSetup.printArea=area.replace(/:J(\d+)$/i,':K$1');
+ else if(!area)sheet.pageSetup.printArea='B1:K'+Math.max(31,firstRow+skus.length+4);
+}
 async function loadCompanyBrandingForPDF(){
   const fallback={companyName:'Smart Effects Limited',logoData:null};
   try{
@@ -30,7 +60,7 @@ async function loadCompanyBrandingForPDF(){
   }
 }
 
-async function downloadOrderPDF(){
+async function downloadOrderPDF(includeSku=false){
   if(!_pdfOrder||!_pdfItems)return;
   const branding=await loadCompanyBrandingForPDF();
   const{jsPDF}=window.jspdf;
@@ -183,18 +213,18 @@ async function downloadOrderPDF(){
   y+=2.8;
 
   // ── Dense materials table ────────────────────────────────
-  const rows=(items||[]).map(it=>[
+  const rows=(items||[]).map(it=>documentExportRow([
     it.material_code_snapshot||it.materiales?.id_material||'–',
     it.material_name_snapshot||it.materiales?.nombre||'–',
     `${it.cantidad||''} ${it.unit_snapshot||it.materiales?.unidad_medida||''}`.trim(),
     it.observation||it.notas||''
-  ]);
+  ],0,includeSku));
 
   doc.autoTable({
     startY:y,
     margin:{left:M,right:M,bottom:15},
-    head:[['ID','Material','Qty','Notes']],
-    body:rows.length?rows:[['–','No items','','']],
+    head:[documentExportRow(['SKU','Material','Qty','Notes'],0,includeSku)],
+    body:rows.length?rows:[documentExportRow(['–','No items','',''],0,includeSku)],
     styles:{
       fontSize:8,
       cellPadding:{top:1.25,right:1.6,bottom:1.25,left:1.6},
@@ -211,13 +241,9 @@ async function downloadOrderPDF(){
       cellPadding:{top:1.45,right:1.6,bottom:1.45,left:1.6}
     },
     alternateRowStyles:{fillColor:C_LIGHT},
-    columnStyles:{
-      0:{cellWidth:27,fontStyle:'bold'},
-      2:{cellWidth:25,halign:'right'},
-      3:{cellWidth:42}
-    },
+    columnStyles:includeSku?{0:{cellWidth:27,fontStyle:'bold'},2:{cellWidth:25,halign:'right'},3:{cellWidth:42}}:{1:{cellWidth:25,halign:'right'},2:{cellWidth:42}},
     didParseCell:data=>{
-      if(data.section!=='body'||data.column.index!==0)return;
+      if(!includeSku||data.section!=='body'||data.column.index!==0)return;
       const item=items?.[data.row.index];
       if(item?.materiales?.imagen_url){
         data.cell.styles.textColor=C_GREEN;
@@ -225,7 +251,7 @@ async function downloadOrderPDF(){
       }
     },
     didDrawCell:data=>{
-      if(data.section!=='body'||data.column.index!==0)return;
+      if(!includeSku||data.section!=='body'||data.column.index!==0)return;
       const item=items?.[data.row.index];
       const imageUrl=item?.materiales?.imagen_url;
       if(!imageUrl)return;
@@ -266,7 +292,7 @@ async function downloadOrderPDF(){
   doc.save(fileName);
 }
 
-async function downloadOrderExcel(){
+async function downloadOrderExcel(includeSku=false){
   if(!_pdfOrder||!_pdfItems){
     alert('Order information is not loaded.');
     return;
@@ -296,7 +322,6 @@ async function downloadOrderExcel(){
 
     // The supplied template has 21 prepared material rows (6–26).
     // Extra items are written below with copied formatting; the signature is moved down.
-    addDocumentImportSkuColumn(sheet);
     const firstItemRow=6;
     const originalLastItemRow=26;
     const originalCapacity=originalLastItemRow-firstItemRow+1;
@@ -327,9 +352,10 @@ async function downloadOrderExcel(){
       sheet.getCell(`H${row}`).value=material.unidad_medida||'';
       sheet.getCell(`I${row}`).value=item.quantity_delivered??item.qty_delivered??'';
       sheet.getCell(`J${row}`).value=item.observation||item.notas||'';
-      sheet.getCell(`K${row}`).value=item.material_code_snapshot||material.id_material||'';
-      sheet.getCell(`K${row}`).numFmt='@';
+
     });
+
+    setDocumentExportSku(sheet,includeSku,items.map(item=>item.material_code_snapshot||item.materiales?.id_material||''));
 
     // Preserve the template's signature formatting and update only the text.
     sheet.getCell(`D${signatureRow}`).value=currentProfile?.job_title||'Projects Engineer / Supervisor';

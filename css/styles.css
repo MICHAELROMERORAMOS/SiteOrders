@@ -828,3 +828,9 @@ tr:hover td {
 }
 @media(max-width:768px){.so-top-heading{gap:8px}.so-project-documents-card .card-header{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){.sidebar,.main-content{transition:none!important}}
+
+/* Explicit export-only options, above all document editors. */
+#so-document-export-options{z-index:1300}
+.so-export-checkbox{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer}
+.so-export-checkbox input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin-top:3px}
+.so-export-checkbox small{display:block;color:var(--text2);font-size:.75rem;margin-top:5px}

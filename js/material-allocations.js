@@ -120,10 +120,10 @@ async function openAllocationDetail(id){
   soAllocation={record:record.data,items:items.data||[]};const r=soAllocation.record;
   const lines=soAllocation.items.map(i=>'<tr><td>'+i.line_number+'</td><td>'+wfEscape(i.sku_snapshot)+'</td><td>'+wfEscape(i.description_snapshot)+'</td><td>'+wfEscape(i.quantity)+'</td><td>'+wfEscape(i.unit_snapshot)+'</td><td>'+wfEscape(i.observation||'')+'</td></tr>').join('');
   openWorkflowDialog('Material Allocation · '+r.order_number,'<p><strong>'+wfEscape(r.document_name)+'</strong></p><p>'+wfEscape(r.project_code+' '+r.project_name)+' · '+wfEscape(r.allocation_date)+' · '+wfEscape(r.issuer_name_snapshot||'')+' · '+soRevision(r.revision)+'</p><p>'+wfEscape(r.notes||'')+'</p><div class="table-wrap"><table><thead><tr><th>No.</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th><th>Observation</th></tr></thead><tbody>'+lines+'</tbody></table></div>',
-    '<button class="btn btn-secondary" onclick="closeAllocationDetail()">'+(currentPage==='material-allocation'?'Back to Allocations':'Back to Register')+'</button>'+(soAllocationAllowed(r)?'<button class="btn btn-secondary" onclick="openAllocationEditor(soAllocation.record,soAllocation.items)">Edit</button>':'')+'<button class="btn btn-secondary" onclick="downloadAllocationExcel()">Excel</button><button class="btn btn-primary" onclick="downloadAllocationPDF()">PDF</button>');
+    '<button class="btn btn-secondary" onclick="closeAllocationDetail()">'+(currentPage==='material-allocation'?'Back to Allocations':'Back to Register')+'</button>'+(soAllocationAllowed(r)?'<button class="btn btn-secondary" onclick="openAllocationEditor(soAllocation.record,soAllocation.items)">Edit</button>':'')+'<button class="btn btn-secondary" onclick="requestDocumentExport(\'allocation\',\'excel\')">Excel</button><button class="btn btn-primary" onclick="requestDocumentExport(\'allocation\',\'pdf\')">PDF</button>');
   setWorkflowWorkspace();
 }
-async function downloadAllocationPDF(){
+async function downloadAllocationPDF(includeSku=false){
   const r=soAllocation.record,items=soAllocation.items;if(!r)return;
   try{
     const brand=await loadCompanyBrandingForPDF();
@@ -140,7 +140,7 @@ async function downloadAllocationPDF(){
       doc.text('ISSUED BY: '+(r.issuer_name_snapshot||''),M+2,31);
       if(r.revision)doc.text(soRevision(r.revision),W-M,31,{align:'right'});
     };
-    doc.autoTable({startY:36,margin:{left:M,right:M,top:36,bottom:22},head:[['Item No','SKU','Description','QTY Allocated','UNIT','Observation']],body:items.map(i=>[i.line_number,i.sku_snapshot||'',i.description_snapshot||'',i.quantity,i.unit_snapshot||'',i.observation||'']),theme:'grid',styles:{fontSize:8,textColor:0,lineColor:0,lineWidth:0.25,overflow:'linebreak'},headStyles:{fillColor:[155,187,89],textColor:0,fontStyle:'bold'},didDrawPage:drawHeader});
+    doc.autoTable({startY:36,margin:{left:M,right:M,top:36,bottom:22},head:[documentExportRow(['Item No','SKU','Description','QTY Allocated','UNIT','Observation'],1,includeSku)],body:items.map(i=>documentExportRow([i.line_number,i.sku_snapshot||'',i.description_snapshot||'',i.quantity,i.unit_snapshot||'',i.observation||''],1,includeSku)),theme:'grid',styles:{fontSize:8,textColor:0,lineColor:0,lineWidth:0.25,overflow:'linebreak'},headStyles:{fillColor:[155,187,89],textColor:0,fontStyle:'bold'},didDrawPage:drawHeader});
     const y=doc.lastAutoTable.finalY+6;
     if(r.notes){if(y>H-25)doc.addPage();doc.setFontSize(8);doc.text(doc.splitTextToSize('Notes: '+r.notes,W-2*M),M,Math.min(y,H-18));}
     const total=doc.internal.getNumberOfPages();
@@ -148,7 +148,7 @@ async function downloadAllocationPDF(){
     doc.save(sanitizeDocumentFileName(revisedDocumentName(r.document_name,r.revision))+'.pdf');
   }catch(error){alert('PDF generation failed: '+error.message);}
 }
-async function downloadAllocationExcel(){
+async function downloadAllocationExcel(includeSku=false){
   const r=soAllocation.record,items=soAllocation.items;if(!r)return;
   try{
     const response=await fetch('./assets/templates/material-request-template.xlsx');
@@ -161,12 +161,12 @@ async function downloadAllocationExcel(){
     sheet.getCell('J3').value=r.project_code+' '+r.project_name;
     sheet.getCell('J4').value='DATE: '+formatMaterialRequestDate(r.allocation_date+'T00:00:00');
     sheet.getCell('G5').value='QTY Allocated';
-    addDocumentImportSkuColumn(sheet);
     const extra=Math.max(0,items.length-21);
     if(extra){sheet.spliceRows(27,0,...Array.from({length:extra},()=>[]));for(let i=0;i<extra;i++)copyExcelRowStyle(sheet,26,27+i);}
     for(let row=6;row<=Math.max(26,5+items.length);row++)for(const col of ['C','D','E','F','G','H','I','J','K'])sheet.getCell(col+row).value=null;
-    items.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';sheet.getCell('J'+row).value=i.observation||'';sheet.getCell('K'+row).value=i.sku_snapshot||'';sheet.getCell('K'+row).numFmt='@';});
+    items.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';sheet.getCell('J'+row).value=i.observation||'';});
     extendDocumentPrintArea(sheet,31+extra);
+    setDocumentExportSku(sheet,includeSku,items.map(i=>i.sku_snapshot||''));
     sheet.getCell('E'+(28+extra)).value=r.issuer_name_snapshot||'';
     const buffer=await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sanitizeDocumentFileName(revisedDocumentName(r.document_name,r.revision))+'.xlsx');

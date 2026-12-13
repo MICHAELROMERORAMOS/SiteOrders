@@ -394,7 +394,7 @@ async function viewOrder(order){
   if(canDispatchOrder(order))footer+=`<button class="btn btn-primary" onclick="openDispatchDialog(${order.id})">Dispatch</button>`;
   if(canConfirmReceipt(order)&&pendingDispatch)footer+=`<button class="btn btn-success" onclick="openReceiptDialog(${pendingDispatch.id})">Confirm Receipt</button>`;
   // Issued requests are retained; rejection is available through the existing workflow.
-  footer+=`<button class="btn btn-secondary btn-sm" onclick="downloadOrderExcel()">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="downloadOrderPDF()">⬇ PDF</button><button class="btn btn-ghost" onclick="closeModal('modal-order-detail')">Close</button>`;
+  footer+=`<button class="btn btn-secondary btn-sm" onclick="requestDocumentExport('request','excel')">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="requestDocumentExport('request','pdf')">⬇ PDF</button><button class="btn btn-ghost" onclick="closeModal('modal-order-detail')">Close</button>`;
   document.getElementById('order-detail-footer').innerHTML=footer;
   workflowDialogContext={order,items,dispatches,alternatives};
   openModal('modal-order-detail');

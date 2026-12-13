@@ -109,3 +109,6 @@ The downloadable inventory Excel contains four columns: Material Name, Descripti
 
 ## Material Allocation overview
 Material Allocation is an integrated page matching Material Returns. It groups issued allocations by project, filters by project and loads 25 summaries per page (plus one for pagination). Line items are fetched only on opening a document. New Allocation opens the existing editor; issued documents remain editable according to existing permissions, and the list refreshes after saving. No schema changes.
+
+## Optional SKU on document export
+All six MR/MA/Return Excel/PDF export buttons open a per-export checkbox, unchecked by default. When checked, SKU is printed in PDF and Excel column K (included in the print area); otherwise no SKU column or values are exported. The import templates still include optional K for matching. No data or document revision changes.

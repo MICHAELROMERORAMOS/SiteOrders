@@ -469,7 +469,7 @@ async function saveReturnBranding(){
 }
 
 async function mrBlobDataUrl(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob);});}
-async function downloadMaterialReturnPDF(){
+async function downloadMaterialReturnPDF(includeSku=false){
   if(!mrCanPdf()||!mrState.current)return;
   if(!await saveMaterialReturnNow())return;
   const id=mrState.current.id;
@@ -582,15 +582,15 @@ async function downloadMaterialReturnPDF(){
     doc.autoTable({
       startY:firstTableY,
       margin:{left:margin,right:margin,top:firstTableY,bottom:17},
-      head:[['#','SKU','MATERIAL DESCRIPTION','QTY','UNIT','OK']],
-      body:items.map((item,index)=>[
+      head:[documentExportRow(['#','SKU','MATERIAL DESCRIPTION','QTY','UNIT','OK'],1,includeSku)],
+      body:items.map((item,index)=>documentExportRow([
         String(index+1),
         item.sku_snapshot,
         item.description_snapshot,
         String(Number(item.quantity)),
         item.unit_snapshot,
         ''
-      ]),
+      ],1,includeSku)),
       theme:'grid',
       styles:{
         font:'helvetica',
@@ -612,15 +612,9 @@ async function downloadMaterialReturnPDF(){
         cellPadding:{top:1.2,right:1.25,bottom:1.2,left:1.25}
       },
       alternateRowStyles:{fillColor:pale},
-      columnStyles:{
-        0:{cellWidth:8},
-        1:{cellWidth:27},
-        3:{cellWidth:16,halign:'right'},
-        4:{cellWidth:15},
-        5:{cellWidth:12,halign:'center'}
-      },
+      columnStyles:includeSku?{0:{cellWidth:8},1:{cellWidth:27},3:{cellWidth:16,halign:'right'},4:{cellWidth:15},5:{cellWidth:12,halign:'center'}}:{0:{cellWidth:8},2:{cellWidth:16,halign:'right'},3:{cellWidth:15},4:{cellWidth:12,halign:'center'}},
       didDrawCell:data=>{
-        if(data.section==='body'&&data.column.index===5){
+        if(data.section==='body'&&data.column.index===(includeSku?5:4)){
           doc.setDrawColor(...teal);
           doc.setLineWidth(0.4);
           doc.rect(
@@ -681,7 +675,7 @@ async function downloadMaterialReturnPDF(){
   }
 }
 
-async function downloadMaterialReturnExcel(){
+async function downloadMaterialReturnExcel(includeSku=false){
  if(!mrCanPdf()||mrState.current?.status!=='submitted')return;
  try{
   const id=mrState.current.id;
@@ -698,12 +692,13 @@ async function downloadMaterialReturnExcel(){
   sheet.getCell('J2').value='ORDER NO: '+revisedDocumentName(ref,r.revision);
   sheet.getCell('J3').value=formatProjectLabel(r.project_code,r.project_name);
   sheet.getCell('J4').value='DATE: '+formatMaterialRequestDate(r.return_date+'T00:00:00');
-  sheet.getCell('G5').value='QTY Returned';addDocumentImportSkuColumn(sheet);
+  sheet.getCell('G5').value='QTY Returned';
   const extra=Math.max(0,lines.length-21);
   if(extra){sheet.spliceRows(27,0,...Array.from({length:extra},()=>[]));for(let i=0;i<extra;i++)copyExcelRowStyle(sheet,26,27+i);}
   for(let row=6;row<=Math.max(26,5+lines.length);row++)for(const col of ['C','D','E','F','G','H','I','J','K'])sheet.getCell(col+row).value=null;
-  lines.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';sheet.getCell('K'+row).value=i.sku_snapshot||'';sheet.getCell('K'+row).numFmt='@';});
+  lines.forEach((i,n)=>{const row=n+6;sheet.getCell('C'+row).value=n+1;sheet.getCell('D'+row).value=i.description_snapshot||'';sheet.getCell('G'+row).value=Number(i.quantity);sheet.getCell('H'+row).value=i.unit_snapshot||'';});
   extendDocumentPrintArea(sheet,31+extra);
+  setDocumentExportSku(sheet,includeSku,lines.map(i=>i.sku_snapshot||''));
   sheet.getCell('D'+(28+extra)).value='Returned by';sheet.getCell('E'+(28+extra)).value=r.issuer_name_snapshot||'';
   const name=r.document_name||`${mrFilePart(r.project_code)} - ${mrFilePart(r.project_name)} - MATERIAL RETURN - ${ref}`;
   const buffer=await workbook.xlsx.writeBuffer();

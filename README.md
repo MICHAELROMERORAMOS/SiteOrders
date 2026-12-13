@@ -106,3 +106,6 @@ Corporate document imports recognize equivalent count units (Nos., pcs, unit, ea
 
 ## Simplified Inventory template
 The downloadable inventory Excel contains four columns: Material Name, Description, Category, Unit. Description may be empty; the other fields are required. Optional legacy SKU, Stock Quantity, Minimum Stock, Alternative SKUs and Remarks columns are supported. Missing SKU matches a unique normalized existing material name or generates a stable internal IMP code. Existing metadata is preserved, blank stock/minimum never overwrites existing balances, and new items default to zero. Explicit quantities still update stock. Ambiguous names, duplicate rows and incompatible units are rejected. Apply database/simple-inventory-import.sql before releasing the frontend.
+
+## Material Allocation overview
+Material Allocation is an integrated page matching Material Returns. It groups issued allocations by project, filters by project and loads 25 summaries per page (plus one for pagination). Line items are fetched only on opening a document. New Allocation opens the existing editor; issued documents remain editable according to existing permissions, and the list refreshes after saving. No schema changes.

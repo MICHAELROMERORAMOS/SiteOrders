@@ -1,6 +1,60 @@
 'use strict';
 // A material allocation records assignment to a project; it does not adjust stock.
 let soAllocation={record:null,items:[]};
+const SO_ALLOCATION_PAGE_SIZE=25;
+let soAllocationOffset=0,soAllocationListVersion=0,soAllocationDetailVersion=0;
+function loadMaterialAllocationsPage(){
+  if(!canCreateOrder())return;
+  const filter=document.getElementById('allocation-list-project');
+  if(!filter)return;
+  const selected=filter.value;
+  filter.innerHTML='<option value="">All projects</option>'+allProjects.filter(p=>workflowProjectAllowed(p.id)).map(p=>'<option value="'+Number(p.id)+'">'+wfEscape(formatProjectLabel(p.codigo,p.nombre))+'</option>').join('');
+  filter.value=[...filter.options].some(o=>o.value===selected)?selected:'';
+  return refreshMaterialAllocationsList(true);
+}
+function allocationListGroups(records){
+  const groups=new Map();
+  for(const r of records){
+    const key=String(r.project_id);
+    if(!groups.has(key))groups.set(key,{label:formatProjectLabel(r.project_code,r.project_name),rows:[]});
+    groups.get(key).rows.push(r);
+  }
+  return [...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true,sensitivity:'base'}));
+}
+async function refreshMaterialAllocationsList(reset=false){
+  if(!canCreateOrder()||currentPage!=='material-allocation')return;
+  if(reset)soAllocationOffset=0;
+  const version=++soAllocationListVersion,container=document.getElementById('allocations-list');
+  const project=Number(document.getElementById('allocation-list-project')?.value);
+  if(!container)return;
+  container.textContent='Loading allocations…';
+  try{
+    let q=sb.from('material_allocations').select('id,project_id,project_code,project_name,allocation_date,project_sequence,order_number,revision,issuer_name_snapshot');
+    if(project){if(!workflowProjectAllowed(project)){container.textContent='Project access denied.';return;}q=q.eq('project_id',project);}
+    const {data,error}=await q.order('allocation_date',{ascending:false}).order('id',{ascending:false}).range(soAllocationOffset,soAllocationOffset+SO_ALLOCATION_PAGE_SIZE);
+    if(version!==soAllocationListVersion||currentPage!=='material-allocation')return;
+    if(error)throw error;
+    const records=data||[],more=records.length>SO_ALLOCATION_PAGE_SIZE,visible=records.slice(0,SO_ALLOCATION_PAGE_SIZE);
+    const groups=allocationListGroups(visible);
+    const body=groups.map(g=>'<details class="return-project-group" open><summary class="return-project-summary"><span class="return-project-identity"><strong>'+wfEscape(g.label)+'</strong></span><span class="return-project-count">'+g.rows.length+' '+(g.rows.length===1?'allocation':'allocations')+'</span></summary><div class="return-project-body"><div class="return-group-rows">'+g.rows.map(r=>'<button type="button" class="return-list-entry" data-allocation-id="'+wfEscape(r.id)+'"><span class="return-entry-top"><strong>'+wfEscape(revisedDocumentName(r.order_number,r.revision))+'</strong><span class="return-status-pill submitted">Issued</span></span><small>'+wfEscape(r.allocation_date)+' · Project #'+wfEscape(String(r.project_sequence).padStart(2,'0'))+(r.issuer_name_snapshot?' · '+wfEscape(r.issuer_name_snapshot):'')+'</small></button>').join('')+'</div></div></details>').join('');
+    container.innerHTML=(body||'<div class="return-empty-state"><strong>No Material Allocations found</strong><span>Choose another project or create a new allocation.</span></div>')+'<div class="so-doc-pager"><button type="button" id="allocation-prev" class="btn btn-secondary btn-sm" '+(soAllocationOffset?'':'disabled')+'>Previous</button><span>Page '+(Math.floor(soAllocationOffset/SO_ALLOCATION_PAGE_SIZE)+1)+'</span><button type="button" id="allocation-next" class="btn btn-secondary btn-sm" '+(more?'':'disabled')+'>Next</button></div>';
+    container.querySelector('#allocation-prev').onclick=()=>{soAllocationOffset=Math.max(0,soAllocationOffset-SO_ALLOCATION_PAGE_SIZE);refreshMaterialAllocationsList();};
+    container.querySelector('#allocation-next').onclick=()=>{soAllocationOffset+=SO_ALLOCATION_PAGE_SIZE;refreshMaterialAllocationsList();};
+    container.querySelectorAll('[data-allocation-id]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{await openAllocationDetail(button.dataset.allocationId);}catch(e){alert(e.message||String(e));}finally{button.disabled=false;}});
+  }catch(e){if(version===soAllocationListVersion&&currentPage==='material-allocation')container.textContent='Could not load Material Allocations: '+(e.message||String(e));}
+}
+function newMaterialAllocation(){
+  if(!canCreateOrder())return;
+  soAllocationDetailVersion++;
+  openAllocationEditor();
+  const project=document.getElementById('allocation-list-project')?.value,select=document.getElementById('so-allocation-project');
+  if(project&&select&&[...select.options].some(o=>o.value===project))select.value=project;
+}
+function closeAllocationDetail(){
+  closeModal('modal-workflow-v2');
+  if(currentPage==='material-allocation')return;
+  openProjectDocuments(soAllocation.record?.project_id??null);
+}
 function soAllocationAllowed(record){
   return canCreateOrder()&&(!record||isAdminRole()||(isSupervisorRole()&&workflowProjectAllowed(record.project_id))||(isWorkerRole()&&record.created_by===currentUser.id));
 }
@@ -50,19 +104,23 @@ async function saveAllocation(){
     const result=record?await sb.rpc('update_material_allocation',{p_id:record.id,p_expected_revision:record.revision,p_allocation_date:date,p_notes:notes||null,p_items:items}):await sb.rpc('create_material_allocation',{p_project_id:project,p_allocation_date:date,p_notes:notes||null,p_items:items});
     if(result.error)throw result.error;
     soDocumentProject=String(project);
-    await openAllocationDetail(result.data.id);
+    // A successful issuance must not be retried if the subsequent detail read fails.
+    if(currentPage==='material-allocation')refreshMaterialAllocationsList(true);
+    try{await openAllocationDetail(result.data.id);}catch(readError){closeModal('modal-workflow-v2');alert('Allocation saved successfully. Reopen it from the list to view or export. '+(readError.message||''));}
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
 }
 async function openAllocationDetail(id){
+  const version=++soAllocationDetailVersion,page=currentPage;
   const [record,items]=await Promise.all([
     sb.from('material_allocations').select('*').eq('id',id).single(),
     sb.from('material_allocation_items').select('line_number,material_id,sku_snapshot,description_snapshot,unit_snapshot,quantity,observation').eq('allocation_id',id).order('line_number')
   ]);
+  if(version!==soAllocationDetailVersion||currentPage!==page)return;
   if(record.error||items.error)throw record.error||items.error;
   soAllocation={record:record.data,items:items.data||[]};const r=soAllocation.record;
   const lines=soAllocation.items.map(i=>'<tr><td>'+i.line_number+'</td><td>'+wfEscape(i.sku_snapshot)+'</td><td>'+wfEscape(i.description_snapshot)+'</td><td>'+wfEscape(i.quantity)+'</td><td>'+wfEscape(i.unit_snapshot)+'</td><td>'+wfEscape(i.observation||'')+'</td></tr>').join('');
   openWorkflowDialog('Material Allocation · '+r.order_number,'<p><strong>'+wfEscape(r.document_name)+'</strong></p><p>'+wfEscape(r.project_code+' '+r.project_name)+' · '+wfEscape(r.allocation_date)+' · '+wfEscape(r.issuer_name_snapshot||'')+' · '+soRevision(r.revision)+'</p><p>'+wfEscape(r.notes||'')+'</p><div class="table-wrap"><table><thead><tr><th>No.</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit</th><th>Observation</th></tr></thead><tbody>'+lines+'</tbody></table></div>',
-    '<button class="btn btn-secondary" onclick="openProjectDocuments(soAllocation.record.project_id)">Register</button>'+(soAllocationAllowed(r)?'<button class="btn btn-secondary" onclick="openAllocationEditor(soAllocation.record,soAllocation.items)">Edit</button>':'')+'<button class="btn btn-secondary" onclick="downloadAllocationExcel()">Excel</button><button class="btn btn-primary" onclick="downloadAllocationPDF()">PDF</button>');
+    '<button class="btn btn-secondary" onclick="closeAllocationDetail()">'+(currentPage==='material-allocation'?'Back to Allocations':'Back to Register')+'</button>'+(soAllocationAllowed(r)?'<button class="btn btn-secondary" onclick="openAllocationEditor(soAllocation.record,soAllocation.items)">Edit</button>':'')+'<button class="btn btn-secondary" onclick="downloadAllocationExcel()">Excel</button><button class="btn btn-primary" onclick="downloadAllocationPDF()">PDF</button>');
   setWorkflowWorkspace();
 }
 async function downloadAllocationPDF(){

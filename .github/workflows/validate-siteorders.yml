@@ -12,6 +12,7 @@ on:
       - feature/corporate-document-import
       - feature/import-catalog-materials
       - feature/simple-inventory-import
+      - feature/allocation-overview
       - main
   pull_request:
     branches:
@@ -65,3 +66,6 @@ jobs:
 
       - name: Test integrated project documents and collapsible sidebar
         run: node tests/project-page-sidebar.js
+
+      - name: Test Material Allocation overview
+        run: node tests/allocation-overview.js

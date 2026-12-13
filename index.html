@@ -65,7 +65,7 @@
         <button class="nav-item" onclick="navigateTo('pedidos')" id="nav-pedidos"><span class="nav-icon">📦</span> My Orders</button>
         <button class="nav-item" onclick="navigateTo('nuevo-pedido')" id="nav-nuevo-pedido"><span class="nav-icon">➕</span> New Order</button>
         <button class="nav-item" onclick="navigateTo('material-returns')" id="nav-material-returns"><span class="nav-icon">↩️</span> Material Returns</button>
-        <button class="nav-item" onclick="openAllocationEditor()" id="nav-material-allocation" style="display:none"><span class="nav-icon">📤</span> Material Allocation</button>
+        <button class="nav-item" onclick="navigateTo('material-allocation')" id="nav-material-allocation" style="display:none"><span class="nav-icon">📤</span> Material Allocation</button>
         <button class="nav-item" onclick="navigateTo('project-documents')" id="nav-project-documents"><span class="nav-icon">📁</span> Project Documents</button>
         <button class="nav-item" onclick="navigateTo('materiales')" id="nav-materiales"><span class="nav-icon">🧱</span> Catalog</button>
         <div class="nav-section admin-only" style="display:none">Administration</div>
@@ -227,6 +227,25 @@
               <div class="so-project-page-actions" id="so-project-page-actions"></div>
             </div>
             <div id="so-project-page-body"></div>
+          </div>
+        </div>
+
+        <div class="page" id="page-material-allocation">
+          <div class="card return-overview-card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Material Allocations</div>
+                <p class="return-overview-subtitle">Allocations are grouped by project. Open one to view, edit or export its materials.</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="newMaterialAllocation()">+ New Allocation</button>
+            </div>
+            <div class="so-doc-filters" style="margin-bottom:16px">
+              <select id="allocation-list-project" class="form-input" aria-label="Filter allocations by project" onchange="refreshMaterialAllocationsList(true)"><option value="">All projects</option></select>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="refreshMaterialAllocationsList(true)">Refresh</button>
+            </div>
+            <div id="allocations-list" class="return-project-groups" aria-live="polite">
+              <div class="loading"><div class="spinner"></div> Loading...</div>
+            </div>
           </div>
         </div>
 
@@ -662,7 +681,7 @@
 <script src="./js/settings.js?v=32"></script>
 <script src="./js/projects-data.js?v=36"></script>
 <script src="./js/auth.js"></script>
-<script src="./js/navigation.js?v=43"></script>
+<script src="./js/navigation.js?v=46"></script>
 <script src="./js/orders.js?v=40"></script>
 <script src="./js/materials.js?v=41"></script>
 <script src="./js/users.js?v=31"></script>
@@ -670,8 +689,8 @@
 <script src="./js/documents.js?v=37"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
 <script src="./js/ui.js?v=43"></script>
-<script src="./js/permissions.js?v=43"></script>
-<script src="./js/workflow-v2.js?v=43"></script>
+<script src="./js/permissions.js?v=46"></script>
+<script src="./js/workflow-v2.js?v=46"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
@@ -679,7 +698,7 @@
 <script src="./js/loading-state-fix.js?v=1"></script>
 <script src="./js/material-returns.js?v=42"></script>
 <script src="./js/project-documents.js?v=43"></script>
-<script src="./js/material-allocations.js?v=38"></script>
+<script src="./js/material-allocations.js?v=46"></script>
 <div class="modal-overlay" id="so-quick-material-modal" style="z-index:1900">
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="so-quick-title">
   <div class="modal-header"><span class="modal-title" id="so-quick-title">New Material</span><button type="button" class="modal-close" onclick="closeQuickMaterial()">×</button></div>

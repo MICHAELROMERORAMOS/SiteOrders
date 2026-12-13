@@ -58,7 +58,7 @@ function canAccessWorkflowPage(page){
   if(['dashboard','materiales'].includes(page))return true;
   if(page==='pedidos')return !isStoreRole();
   if(page==='nuevo-pedido')return canCreateOrder();
-  if(page==='material-returns')return canCreateOrder();
+  if(page==='material-returns'||page==='material-allocation')return canCreateOrder();
   if(page==='project-documents')return currentProfile?.status==='activo';
   if(page==='return-branding')return isAdminRole();
   if(page==='admin-pedidos')return canSeeManagedOrders();

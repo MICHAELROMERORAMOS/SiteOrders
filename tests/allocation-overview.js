@@ -1,0 +1,24 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('index.html','utf8');
+assert.match(html,/onclick="navigateTo\('material-allocation'\)" id="nav-material-allocation"/);
+assert.match(html,/id="page-material-allocation"/);
+assert.match(html,/onclick="newMaterialAllocation\(\)"/);
+for(const path of ['js/navigation.js','js/workflow-v2.js'])assert.match(fs.readFileSync(path,'utf8'),/else if\(page==='material-allocation'\)loadMaterialAllocationsPage\(\)/);
+const calls=[],nodes={'allocation-list-project':{value:'',options:[{value:''}]},'allocations-list':{querySelector(){return {};},querySelectorAll(){return [];}}};
+const records=Array.from({length:26},(_,i)=>({id:String(i),project_id:1,project_code:'C26_25',project_name:'BELS',order_number:'SE-MR-'+i,revision:i===0?1:0,allocation_date:'2026-12-13',project_sequence:i+1}));
+const q={select(s){calls.push(s);return this;},eq(k,v){calls.push([k,v]);return this;},order(){return this;},range(a,b){calls.push([a,b]);return Promise.resolve({data:records,error:null});}};
+const context={document:{getElementById:id=>nodes[id]},currentPage:'material-allocation',currentProfile:{status:'activo',role:'admin'},allProjects:[{id:1,codigo:'C26_25',nombre:'BELS'}],workflowProjectAllowed:()=>true,wfEscape:x=>String(x??''),formatProjectLabel:(c,n)=>c+' - '+n,revisedDocumentName:(s,r)=>s+(r?'_R0'+r:''),sb:{from(t){calls.push(t);return q;}}};
+vm.createContext(context);vm.runInContext(fs.readFileSync('js/permissions.js','utf8'),context);vm.runInContext(fs.readFileSync('js/material-allocations.js','utf8'),context);
+(async()=>{
+ assert.equal(context.canAccessWorkflowPage('material-allocation'),true);
+ await context.loadMaterialAllocationsPage();
+ assert.ok(calls.includes('material_allocations'));assert.ok(!calls.includes('material_allocation_items'));
+ assert.deepEqual(calls.at(-1),[0,25]);
+ assert.match(nodes['allocations-list'].innerHTML,/C26_25 - BELS/);
+ assert.match(nodes['allocations-list'].innerHTML,/SE-MR-0_R01/);
+ assert.equal((nodes['allocations-list'].innerHTML.match(/data-allocation-id=/g)||[]).length,25);
+ nodes['allocation-list-project'].value='1';await context.refreshMaterialAllocationsList(true);assert.ok(calls.some(x=>Array.isArray(x)&&x[0]==='project_id'&&x[1]===1));
+ context.currentProfile={status:'activo',role:'encargado',document_authorized:false};assert.equal(context.canAccessWorkflowPage('material-allocation'),false);
+ console.log('Allocation overview navigation, paging, grouping, filters and permissions passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

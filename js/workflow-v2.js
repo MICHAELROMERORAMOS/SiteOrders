@@ -123,7 +123,7 @@ function setRoleUI(){
   }
   if(inventory){
     inventory.style.display=canManageInventory()?'':'none';
-    inventory.innerHTML='<span class="nav-icon">⚙️</span> Inventory';
+    inventory.innerHTML='<span class="nav-icon">⚙️</span> Material Catalogue';
   }
   if(users)users.style.display=isAdminRole()?'':'none';
   if(sites)sites.style.display=isAdminRole()?'':'none';
@@ -197,7 +197,7 @@ const WORKFLOW_PAGE_META={
   'return-branding':['Company Branding','Company name and logo for document PDFs'],
   materiales:['Material Catalog','Browse available materials'],
   'admin-pedidos':['Orders','Workflow and material requests'],
-  'admin-materiales':['Inventory','Material catalog administration'],
+  'admin-materiales':['Material Catalogue','Manage product details and images'],
   'admin-usuarios':['Users','Manage access, roles and supervisors'],
   'admin-proyectos':['Sites & Projects','Manage construction sites'],
   'admin-settings':['Settings','Categories & units of measure']

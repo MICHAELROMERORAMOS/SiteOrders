@@ -42,7 +42,6 @@ function renderAdminMaterials(){
       <td><div style="font-weight:500">${escapeOrderText(m.nombre)}</div><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${escapeOrderText(m.id_material||'')}</div></td>
       <td>${m.categorias?`<span class="badge badge-gray" style="font-size:10px">${m.categorias.icono||''} ${m.categorias.nombre}</span>`:'–'}</td>
       <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.unidad_medida||'–')}</td>
-      <td style="font-variant-numeric:tabular-nums">${Number(m.stock_actual)||0}</td><td style="font-variant-numeric:tabular-nums">${Number(m.stock_minimo)||0}</td>
       <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.descripcion?m.descripcion.slice(0,45)+(m.descripcion.length>45?'…':''):'–')}</td>
       <td><div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-secondary btn-sm" onclick="editMaterial(allMaterials.find(m=>Number(m.id)===${Number(m.id)}))">Edit</button>
@@ -51,7 +50,7 @@ function renderAdminMaterials(){
       </div></td>
     </tr>`;
   }).join('');
-  c.innerHTML=`<div class="table-wrap"><table><thead><tr><th></th><th>Material</th><th>Category</th><th>Unit</th><th>Stock</th><th>Min. Stock</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  c.innerHTML=`<div class="table-wrap"><table><thead><tr><th></th><th>Material</th><th>Category</th><th>Unit</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`
     +renderPaginator(adminMatPage,totalPages,'adminMatPage','renderAdminMaterials','admin-materials-list');
 }
 
@@ -264,6 +263,7 @@ function openMaterialModal(mat=null){
   document.getElementById('mat-id').value=mat?.id_material||'';
   document.getElementById('mat-name').value=mat?.nombre||'';
   document.getElementById('mat-desc').value=mat?.descripcion||'';
+  document.getElementById('mat-note').value=mat?.nota_revision||'';
   document.getElementById('mat-cat').value=mat?.categoria_id||'';
   document.getElementById('mat-unit').value=mat?.unidad_medida||'';
   document.getElementById('mat-img-file').value='';
@@ -319,6 +319,7 @@ async function saveMaterial(){
     id_material:document.getElementById('mat-id').value.trim(),
     nombre:document.getElementById('mat-name').value.trim(),
     descripcion:document.getElementById('mat-desc').value.trim(),
+    nota_revision:document.getElementById('mat-note').value.trim()||null,
     categoria_id:document.getElementById('mat-cat').value||null,
     unidad_medida:document.getElementById('mat-unit').value.trim()||'unit',
   };

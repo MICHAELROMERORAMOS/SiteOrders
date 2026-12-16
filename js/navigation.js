@@ -11,7 +11,7 @@ const pageMeta={
   'return-branding':['Return Branding','Company logo for return PDFs'],
   'materiales':['Material Catalog','Browse available materials'],
   'admin-pedidos':['All Orders','Manage all requests'],
-  'admin-materiales':['Inventory','Manage materials & stock'],
+  'admin-materiales':['Material Catalogue','Manage product details and images'],
   'admin-usuarios':['Users','Manage access & roles'],
   'admin-proyectos':['Sites & Projects','Manage construction sites'],
   'admin-settings':['Settings','Categories & units of measure'],

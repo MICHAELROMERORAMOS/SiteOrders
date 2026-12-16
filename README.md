@@ -112,3 +112,7 @@ Material Allocation is an integrated page matching Material Returns. It groups i
 
 ## Optional SKU on document export
 All six MR/MA/Return Excel/PDF export buttons open a per-export checkbox, unchecked by default. When checked, SKU is printed in PDF and Excel column K (included in the print area); otherwise no SKU column or values are exported. The import templates still include optional K for matching. No data or document revision changes.
+
+## Material Catalogue (no live balances)
+
+SiteOrders records quantities on material documents, not physical stock movements. The catalogue shows product data and optional notes/images; catalogue Excel imports ignore any legacy balance fields and preserve existing balances. This is a frontend-only release.

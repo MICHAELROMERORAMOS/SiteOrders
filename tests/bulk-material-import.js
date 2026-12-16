@@ -7,7 +7,8 @@ const simple=ctx.bulkReadSheet(stockSheet([['Material Name','Description','Categ
 assert.equal(simple.rows.length,2);assert.equal(simple.errors.length,0);assert.equal(simple.rows[0].stock,null);assert.equal(simple.rows[0].sku,'');
 const materials=[{id:1,id_material:'VALVE-1',nombre:'Existing valve',unidad_medida:'unit'}],cats=[{nombre:'Equipment'},{nombre:'Materials'}];
 const plan=ctx.bulkStockPlan(simple.rows,materials,cats);assert.equal(plan.errors.length,0);assert.equal(plan.newCount,1);assert.equal(plan.entries[1].sku,'VALVE-1');
-const full=ctx.bulkReadSheet(stockSheet([['SKU','Material Name','Description','Category','Unit','Stock Quantity','Minimum Stock'],['VALVE-1','Existing valve','','Materials','pcs',0,2]]),'stock');assert.equal(full.rows[0].stock,0);assert.equal(full.rows[0].minimum,2);
+const full=ctx.bulkReadSheet(stockSheet([['SKU','Material Name','Description','Category','Unit','Stock Quantity','Minimum Stock'],['VALVE-1','Existing valve','','Materials','pcs',0,2]]),'stock');assert.equal(full.rows[0].stock,null);assert.equal(full.rows[0].minimum,null);
+const legacy=ctx.bulkReadSheet(stockSheet([['Material Name','Description','Category','Unit','Stock Quantity','Minimum Stock'],['Pipe','','Materials','m','invalid',-3]]),'stock');assert.equal(legacy.errors.length,0);assert.equal(legacy.rows[0].stock,null);assert.equal(legacy.rows[0].minimum,null);
 assert.equal(ctx.bulkStockPlan([{...simple.rows[1],unit:'m'}],materials,cats).errors.length,1);
 assert.equal(ctx.bulkStockPlan([...simple.rows,{...simple.rows[1],row:5,sku:'VALVE-1'}],materials,cats).errors.length,1);
-console.log('Four-column inventory, legacy template, optional stock and catalogue match checks passed.');
+console.log('Four-column catalogue, ignored legacy balances and catalogue match checks passed.');

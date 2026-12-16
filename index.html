@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="siteorders-release" content="2026-12-13-optional-sku">
+<meta name="siteorders-release" content="2026-12-16-material-catalogue">
 <title>SiteOrders | Construction Management</title>
 <div class="modal-overlay" id="so-document-export-options">
   <div class="modal" style="max-width:430px" role="dialog" aria-modal="true" aria-labelledby="so-export-title">
@@ -81,7 +81,7 @@
         <button class="nav-item" onclick="navigateTo('materiales')" id="nav-materiales"><span class="nav-icon">🧱</span> Catalog</button>
         <div class="nav-section admin-only" style="display:none">Administration</div>
         <button class="nav-item admin-only" onclick="navigateTo('admin-pedidos')" id="nav-admin-pedidos" style="display:none"><span class="nav-icon">📋</span> All Orders</button>
-        <button class="nav-item admin-only" onclick="navigateTo('admin-materiales')" id="nav-admin-materiales" style="display:none"><span class="nav-icon">⚙️</span> Inventory</button>
+        <button class="nav-item admin-only" onclick="navigateTo('admin-materiales')" id="nav-admin-materiales" style="display:none"><span class="nav-icon">⚙️</span> Material Catalogue</button>
         <button class="nav-item admin-only" onclick="navigateTo('admin-usuarios')" id="nav-admin-usuarios" style="display:none"><span class="nav-icon">👥</span> Users <span class="nav-badge" id="pending-badge" style="display:none">0</span></button>
         <button class="nav-item admin-only" onclick="navigateTo('admin-proyectos')" id="nav-admin-proyectos" style="display:none"><span class="nav-icon">🏢</span> Sites</button>
         <button class="nav-item admin-only" onclick="navigateTo('admin-settings')" id="nav-admin-settings" style="display:none"><span class="nav-icon">🔧</span> Settings</button>
@@ -398,11 +398,11 @@
           <div class="card"><div id="all-orders-list"><div class="loading"><div class="spinner"></div> Loading...</div></div></div>
         </div>
 
-        <!-- ADMIN: INVENTORY -->
+        <!-- ADMIN: MATERIAL CATALOGUE -->
         <div class="page" id="page-admin-materiales">
           <div style="margin-bottom:14px;display:flex;justify-content:flex-end;gap:9px">
             <button class="btn btn-secondary" onclick="openModal('modal-category')">+ Category</button>
-            <button class="btn btn-secondary" id="bulk-stock-open" onclick="openBulkMaterials('stock')">Import Stock Excel</button><button class="btn btn-primary" onclick="openMaterialModal()">+ New Material</button>
+            <button class="btn btn-secondary" id="bulk-stock-open" onclick="openBulkMaterials('stock')">Import Catalogue Excel</button><button class="btn btn-primary" onclick="openMaterialModal()">+ New Material</button>
           </div>
           <div class="filter-bar">
             <input type="text" class="search-input" id="search-admin-mat" placeholder="Search materials..." oninput="filterAdminMaterials()">
@@ -502,7 +502,8 @@
         <div class="form-group"><label class="form-label">Material ID</label><input type="text" class="form-input" id="mat-id" placeholder="MAT-001"></div>
         <div class="form-group"><label class="form-label">Name</label><input type="text" class="form-input" id="mat-name" placeholder="Portland Cement"></div>
       </div>
-      <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="mat-desc" placeholder="Material description..."></textarea></div>
+      <div class="form-group"><label class="form-label">Description (optional)</label><textarea class="form-input" id="mat-desc" placeholder="Material description..."></textarea></div>
+      <div class="form-group"><label class="form-label" for="mat-note">Notes (optional)</label><textarea class="form-input" id="mat-note" placeholder="Optional material notes"></textarea></div>
       <div class="two-col">
         <div class="form-group"><label class="form-label">Category</label><select class="form-input" id="mat-cat"><option value="">Select...</option></select></div>
         <div class="form-group">
@@ -692,16 +693,16 @@
 <script src="./js/settings.js?v=32"></script>
 <script src="./js/projects-data.js?v=36"></script>
 <script src="./js/auth.js"></script>
-<script src="./js/navigation.js?v=46"></script>
+<script src="./js/navigation.js?v=47"></script>
 <script src="./js/orders.js?v=48"></script>
-<script src="./js/materials.js?v=41"></script>
+<script src="./js/materials.js?v=42"></script>
 <script src="./js/users.js?v=31"></script>
 <script src="./js/projects-admin.js?v=32"></script>
 <script src="./js/documents.js?v=48"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
 <script src="./js/ui.js?v=43"></script>
 <script src="./js/permissions.js?v=46"></script>
-<script src="./js/workflow-v2.js?v=48"></script>
+<script src="./js/workflow-v2.js?v=49"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
@@ -714,7 +715,7 @@
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="so-quick-title">
   <div class="modal-header"><span class="modal-title" id="so-quick-title">New Material</span><button type="button" class="modal-close" onclick="closeQuickMaterial()">×</button></div>
   <div class="modal-body">
-   <p style="color:var(--text2);margin-bottom:12px">Create a catalogue item and add it to this document. Stock starts at zero.</p>
+   <p style="color:var(--text2);margin-bottom:12px">Create a catalogue item and add it to this document.</p>
    <div class="form-group"><label class="form-label" for="so-qm-sku">Material ID / SKU *</label><input id="so-qm-sku" class="form-input" maxlength="100" oninput="checkQuickMaterialSku()"><div id="so-qm-duplicate" aria-live="polite"></div></div>
    <div class="form-group"><label class="form-label" for="so-qm-name">Material Name *</label><input id="so-qm-name" class="form-input" maxlength="250"></div>
    <div class="two-col"><div class="form-group"><label class="form-label" for="so-qm-category">Category *</label><select class="form-input" id="so-qm-category"></select></div><div class="form-group"><label class="form-label" for="so-qm-unit">Unit *</label><input class="form-input" id="so-qm-unit" list="units-datalist" value="pcs" maxlength="30"></div></div>
@@ -726,7 +727,7 @@
 </div>
 <script src="./js/quick-material.js?v=2"></script>
 <script src="./js/fullscreen.js?v=1"></script>
-<script src="./js/bulk-materials.js?v=45"></script>
+<script src="./js/bulk-materials.js?v=46"></script>
 <div class="modal-overlay" id="so-document-import-modal">
  <div class="modal so-document-import-panel" role="dialog" aria-modal="true" aria-labelledby="so-document-import-title">
   <div class="modal-header"><span class="modal-title" id="so-document-import-title">Import Document Excel</span><button type="button" class="modal-close" onclick="closeDocumentExcelImport()">×</button></div>

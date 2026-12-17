@@ -834,3 +834,17 @@ tr:hover td {
 .so-export-checkbox{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer}
 .so-export-checkbox input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin-top:3px}
 .so-export-checkbox small{display:block;color:var(--text2);font-size:.75rem;margin-top:5px}
+
+/* Data lists stay tabular at every viewport. Image galleries keep their own layout. */
+:is(.table-wrap,.return-table-wrap,.sequence-table-wrap) { max-width:100%; min-width:0; }
+:is(.table-wrap,.return-table-wrap,.sequence-table-wrap) :is(th,td) { border:1px solid var(--border2); }
+:is(.table-wrap,.return-table-wrap,.sequence-table-wrap) thead th { background:var(--bg3); }
+.so-data-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.so-data-quantity { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.so-order-lines { min-width:650px; }
+.so-order-lines .wf-alert { margin:0; }
+#modal-order-detail .modal { width:min(1040px,100%); max-width:1040px; }
+
+.settings-grid > * { min-width:0; }
+:is(.wf-dispatch-qty,.wf-received-qty) { min-width:80px; }
+:is(.wf-dispatch-material,.wf-received-note) { min-width:130px; }

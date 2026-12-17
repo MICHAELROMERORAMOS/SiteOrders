@@ -852,7 +852,7 @@ function renderSelectedOrderItems(){
     return;
   }
 
-  container.innerHTML=orderItems.map(item=>{
+  const rows=orderItems.map(item=>{
     const material=allMaterials.find(m=>String(m.id)===String(item.material_id));
     if(!material)return '';
 
@@ -860,26 +860,14 @@ function renderSelectedOrderItems(){
       ? `<div class="selected-order-thumb"><img src="${escapeOrderText(material.imagen_url)}" alt="${escapeOrderText(material.nombre)}"></div>`
       : `<div class="selected-order-thumb">${escapeOrderText(material.categorias?.icono||'📦')}</div>`;
 
-    return `
-      <div class="selected-order-row">
-        <div class="selected-order-main">
-          ${thumb}
-          <div class="selected-order-meta">
-            <div class="selected-order-name">${escapeOrderText(material.nombre)}</div>
-            <div class="selected-order-code">${escapeOrderText(material.id_material||'')}</div>
-            <div class="selected-order-extra">
-              ${material.categorias ? `<span class="badge badge-gray">${escapeOrderText(material.categorias.icono||'')} ${escapeOrderText(material.categorias.nombre)}</span>` : ''}
-              <span class="badge badge-orange">${escapeOrderText(item.cantidad)} ${escapeOrderText(material.unidad_medida||'')}</span>
-              ${item.notas ? `<span class="badge badge-blue">${escapeOrderText(item.notas)}</span>` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="selected-order-actions">
-          <button class="btn btn-secondary btn-sm" onclick="openOrderItemModal(${material.id})">Edit</button>
-          <button class="btn btn-danger btn-sm" onclick="removeSelectedOrderItem(${material.id})">✕</button>
-        </div>
-      </div>`;
+    return `<tr>
+      <td>${thumb}</td><td>${escapeOrderText(material.id_material||'–')}</td><td><strong>${escapeOrderText(material.nombre)}</strong></td>
+      <td>${escapeOrderText(material.categorias?.nombre||'–')}</td><td>${escapeOrderText(material.unidad_medida||'–')}</td>
+      <td class="so-data-quantity">${escapeOrderText(item.cantidad)}</td><td>${escapeOrderText(item.notas||'–')}</td>
+      <td><div class="so-data-actions"><button class="btn btn-secondary btn-sm" onclick="openOrderItemModal(${material.id})">Edit</button><button class="btn btn-danger btn-sm" aria-label="Remove material" onclick="removeSelectedOrderItem(${material.id})">✕</button></div></td>
+    </tr>`;
   }).join('');
+  container.innerHTML=`<div class="table-wrap"><table aria-label="Selected materials"><thead><tr><th>Photo</th><th>Code</th><th>Material</th><th>Category</th><th>Unit</th><th class="so-data-quantity">Quantity</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function removeSelectedOrderItem(materialId){

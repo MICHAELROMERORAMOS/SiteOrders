@@ -15,11 +15,9 @@ function refreshUnitDatalist(){
 
 function renderUnitsList(){
   const c=document.getElementById('units-list');if(!c)return;
-  c.innerHTML=allUnits.map(u=>`
-    <div class="list-item-row">
-      <span style="font-family:'DM Mono',monospace;font-size:12px">${u}</span>
-      ${DEFAULT_UNITS.includes(u)?'<span style="font-size:10px;color:var(--text3)">default</span>':`<button class="btn btn-danger btn-xs" onclick="deleteUnit('${u}')">✕</button>`}
-    </div>`).join('');
+  const rows=allUnits.map(u=>`<tr><td>${settingsEscape(u)}</td><td>${DEFAULT_UNITS.includes(u)?'Default':`<button class="btn btn-danger btn-xs" data-remove-unit="${settingsEscape(u)}">Remove</button>`}</td></tr>`).join('');
+  c.innerHTML=`<div class="table-wrap"><table aria-label="Units"><thead><tr><th>Unit</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  c.querySelectorAll('[data-remove-unit]').forEach(button=>button.onclick=()=>deleteUnit(button.dataset.removeUnit));
 }
 
 async function addUnit(){
@@ -54,11 +52,8 @@ function populateCategorySelects(){
 function renderCategoriesList(){
   const c=document.getElementById('categories-list');if(!c)return;
   if(!allCategories.length){c.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px 0">No categories yet</div>';return;}
-  c.innerHTML=allCategories.map(cat=>`
-    <div class="list-item-row">
-      <span style="font-size:13px">${cat.icono||'📦'} ${cat.nombre}</span>
-      <button class="btn btn-danger btn-xs" onclick="deleteCategory(${cat.id})">✕</button>
-    </div>`).join('');
+  const rows=allCategories.map(cat=>`<tr><td>${settingsEscape(cat.icono||'📦')}</td><td>${settingsEscape(cat.nombre)}</td><td><button class="btn btn-danger btn-xs" onclick="deleteCategory(${Number(cat.id)})">Remove</button></td></tr>`).join('');
+  c.innerHTML=`<div class="table-wrap"><table aria-label="Categories"><thead><tr><th>Icon</th><th>Category</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 async function addCategory(){

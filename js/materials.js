@@ -39,7 +39,7 @@ function renderAdminMaterials(){
     const imgEl=m.imagen_url?`<img src="${m.imagen_url}" style="width:34px;height:34px;object-fit:cover;border-radius:6px">`:`<div style="width:34px;height:34px;background:var(--bg4);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px">${m.categorias?.icono||'📦'}</div>`;
     return`<tr>
       <td>${imgEl}</td>
-      <td><div style="font-weight:500">${escapeOrderText(m.nombre)}</div><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${escapeOrderText(m.id_material||'')}</div></td>
+      <td>${escapeOrderText(m.id_material||'–')}</td><td><strong>${escapeOrderText(m.nombre)}</strong></td>
       <td>${m.categorias?`<span class="badge badge-gray" style="font-size:10px">${m.categorias.icono||''} ${m.categorias.nombre}</span>`:'–'}</td>
       <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.unidad_medida||'–')}</td>
       <td style="font-size:12px;color:var(--text2)">${escapeOrderText(m.descripcion?m.descripcion.slice(0,45)+(m.descripcion.length>45?'…':''):'–')}</td>
@@ -50,7 +50,7 @@ function renderAdminMaterials(){
       </div></td>
     </tr>`;
   }).join('');
-  c.innerHTML=`<div class="table-wrap"><table><thead><tr><th></th><th>Material</th><th>Category</th><th>Unit</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  c.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Code</th><th>Material</th><th>Category</th><th>Unit</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`
     +renderPaginator(adminMatPage,totalPages,'adminMatPage','renderAdminMaterials','admin-materials-list');
 }
 

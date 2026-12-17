@@ -55,15 +55,14 @@ function mrReturnEntryHtml(r){
   const title=numbered?(r.order_number||'Material Return '+mrNumber(r.project_sequence))+(r.revision?' · R'+String(r.revision).padStart(2,'0'):''):'Draft';
   const stateText=r.status==='submitted'?'Sent for review':numbered?'Editing enabled':'Draft';
   const stateClass=r.status==='submitted'?'submitted':numbered?'reopened':'draft';
-  const itemCount=null; // Line items are loaded only when opening a return.
-  return `
-    <button type="button" class="return-list-entry" onclick="openMaterialReturn('${r.id}')">
-      <span class="return-entry-top">
-        <strong>${mrEscape(title)}</strong>
-        <span class="return-status-pill ${stateClass}">${mrEscape(stateText)}</span>
-      </span>
-      <small>${mrEscape(r.return_date)}${r.project_sequence?' · Project #'+mrNumber(r.project_sequence):''}</small>
-    </button>`;
+  return `<tr><td><strong>${mrEscape(title)}</strong></td>
+    <td><span class="return-status-pill ${stateClass}">${mrEscape(stateText)}</span></td>
+    <td>${mrEscape(r.return_date)}</td><td>${numbered?mrNumber(r.project_sequence):'–'}</td>
+    <td><button type="button" class="btn btn-ghost btn-sm" onclick="openMaterialReturn('${mrEscape(r.id)}')">Open</button></td></tr>`;
+}
+
+function mrReturnsTable(rows,label){
+  return `<div class="return-group-label">${label}</div><div class="table-wrap"><table aria-label="${label}"><thead><tr><th>Return</th><th>Status</th><th>Date</th><th>Project No.</th><th>Action</th></tr></thead><tbody>${rows.map(mrReturnEntryHtml).join('')}</tbody></table></div>`;
 }
 
 function mrGroupKey(r){
@@ -131,8 +130,8 @@ async function refreshMaterialReturnsList(){
           <span class="return-project-count">${group.rows.length} ${group.rows.length===1?'return':'returns'}</span>
         </summary>
         <div class="return-project-body">
-          ${drafts.length?`<div class="return-group-label">Drafts</div><div class="return-group-rows">${drafts.map(mrReturnEntryHtml).join('')}</div>`:''}
-          ${numbered.length?`<div class="return-group-label">Material Returns</div><div class="return-group-rows">${numbered.map(mrReturnEntryHtml).join('')}</div>`:''}
+          ${drafts.length?mrReturnsTable(drafts,'Drafts'):''}
+          ${numbered.length?mrReturnsTable(numbered,'Material Returns'):''}
         </div>
       </details>`;
   }).join('');
@@ -212,7 +211,7 @@ function renderReturnMaterialMatches(){
   const term=document.getElementById('return-material-search').value.trim().toLowerCase();
   if(!term){container.innerHTML='<span class="return-helper">Search the catalogue to add a line.</span>';return;}
   const found=allMaterials.filter(m=>[m.id_material,m.nombre,m.descripcion,m.sku_alternativos].some(v=>String(v||'').toLowerCase().includes(term))).slice(0,24);
-  container.innerHTML=found.length?found.map(m=>`<button type="button" class="return-match" onclick="addReturnMaterial(${m.id})"><span>${mrEscape(m.nombre)}</span><small>${mrEscape(m.id_material)} · ${mrEscape(m.unidad_medida)}</small></button>`).join(''):'<span class="return-helper">No matching material.</span>';
+  container.innerHTML=found.length?`<div class="table-wrap"><table aria-label="Matching materials"><thead><tr><th>Code</th><th>Material</th><th>Unit</th><th>Action</th></tr></thead><tbody>${found.map(m=>`<tr><td>${mrEscape(m.id_material)}</td><td>${mrEscape(m.nombre)}</td><td>${mrEscape(m.unidad_medida)}</td><td><button type="button" class="btn btn-secondary btn-xs" onclick="addReturnMaterial(${Number(m.id)})">Add</button></td></tr>`).join('')}</tbody></table></div>`:'<span class="return-helper">No matching material.</span>';
 }
 
 function renderReturnItems(){

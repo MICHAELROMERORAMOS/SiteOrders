@@ -349,26 +349,22 @@ async function viewOrder(order){
     const outstanding=Math.max(0,ordered-received);
     const alt=alternatives.filter(a=>a.pedido_item_id===item.id).slice(-1)[0];
     const actualAlt=alt?allMaterials.find(m=>Number(m.id)===Number(alt.alternative_material_id)):null;
-    return `<div class="wf-item">
-      <div style="display:flex;gap:9px;align-items:flex-start">
-        <div style="flex:1"><div style="font-size:0.625rem;color:var(--text3);font-family:'DM Mono',monospace">${wfEscape(item.material_code_snapshot||item.materiales?.id_material||'')}</div><div style="font-weight:700">${wfEscape(item.material_name_snapshot||item.materiales?.nombre||'–')}</div></div>
-        ${canProposeAlternative(order)?`<button class="btn btn-secondary btn-xs" onclick="openAlternativeDialog(${order.id},${item.id})">Alternative</button>`:''}
-      </div>
-      <div class="wf-qty-grid">
-        <div class="wf-qty-box"><div class="wf-qty-label">Requested</div><div class="wf-qty-value">${ordered} ${wfEscape(unit)}</div></div>
-        <div class="wf-qty-box"><div class="wf-qty-label">Dispatched</div><div class="wf-qty-value">${dispatched} ${wfEscape(unit)}</div></div>
-        <div class="wf-qty-box"><div class="wf-qty-label">Received</div><div class="wf-qty-value">${received} ${wfEscape(unit)}</div></div>
-        <div class="wf-qty-box"><div class="wf-qty-label">Outstanding</div><div class="wf-qty-value">${outstanding} ${wfEscape(unit)}</div></div>
-      </div>
-      ${item.observation||item.notas?`<div style="font-size:0.6875rem;color:var(--text2);margin-top:7px">${wfEscape(item.observation||item.notas)}</div>`:''}
-      ${alt?`<div class="wf-alert"><b>Store alternative:</b> ${wfEscape(actualAlt?.nombre||'Material #'+alt.alternative_material_id)} · ${wfEscape(alt.status)}${alt.reason?`<br>${wfEscape(alt.reason)}`:''}${alt.status==='pending'&&canDecideAlternative(order)?`<div style="margin-top:7px;display:flex;gap:6px"><button class="btn btn-danger btn-xs" onclick="decideAlternative(${alt.id},'rejected')">Reject</button><button class="btn btn-success btn-xs" onclick="decideAlternative(${alt.id},'approved')">Approve</button></div>`:''}</div>`:''}
-    </div>`;
+    return `<tr>
+      <td>${wfEscape(item.material_code_snapshot||item.materiales?.id_material||'–')}</td>
+      <td><strong>${wfEscape(item.material_name_snapshot||item.materiales?.nombre||'–')}</strong></td>
+      <td>${wfEscape(unit||'–')}</td>
+      ${[ordered,dispatched,received,outstanding].map(q=>`<td class="so-data-quantity">${q}</td>`).join('')}
+      <td>${wfEscape(item.observation||item.notas||'–')}</td>
+      <td>${canProposeAlternative(order)?`<button class="btn btn-secondary btn-xs" onclick="openAlternativeDialog(${order.id},${item.id})">Alternative</button>`:''}
+      ${alt?`<div class="wf-alert"><b>Store alternative:</b> ${wfEscape(actualAlt?.nombre||'Material #'+alt.alternative_material_id)} · ${wfEscape(alt.status)}${alt.reason?`<br>${wfEscape(alt.reason)}`:''}${alt.status==='pending'&&canDecideAlternative(order)?`<div style="margin-top:7px;display:flex;gap:6px"><button class="btn btn-danger btn-xs" onclick="decideAlternative(${alt.id},'rejected')">Reject</button><button class="btn btn-success btn-xs" onclick="decideAlternative(${alt.id},'approved')">Approve</button></div>`:''}</div>`:''}</td>
+    </tr>`;
   }).join('');
 
-  const activityHtml=activity.length?activity.map(a=>{
+  const activityRows=activity.map(a=>{
     const d=a.details||{};
-    return `<div class="wf-activity"><div style="font-weight:600">${wfEscape(d.message||String(a.action||'').replaceAll('_',' '))}</div><div style="font-size:0.625rem;color:var(--text3);margin-top:2px">${wfEscape(d.actor_name||'System')} · ${wfEscape(wfFormatDate(a.created_at))}</div></div>`;
-  }).join(''):'<div style="font-size:0.75rem;color:var(--text3)">No activity yet.</div>';
+    return `<tr><td>${wfEscape(d.message||String(a.action||'').replaceAll('_',' '))}</td><td>${wfEscape(d.actor_name||'System')}</td><td>${wfEscape(wfFormatDate(a.created_at))}</td></tr>`;
+  }).join('');
+  const activityHtml=activityRows?`<div class="table-wrap"><table aria-label="Request activity"><thead><tr><th>Action</th><th>By</th><th>Date</th></tr></thead><tbody>${activityRows}</tbody></table></div>`:'<div style="font-size:0.75rem;color:var(--text3)">No activity yet.</div>';
 
   const requester=order.requested_by_name||'–';
   const creator=order.created_by_name_snapshot||requester;
@@ -383,7 +379,7 @@ async function viewOrder(order){
       ${order.notas?`<div style="grid-column:1/-1"><div class="wf-qty-label">NOTES</div><div>${wfEscape(order.notas)}</div></div>`:''}
     </div>
     <div style="font-size:0.6875rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Materials</div>
-    ${itemHtml||'<div class="empty-state"><div class="empty-text">No items</div></div>'}
+    ${itemHtml?`<div class="table-wrap"><table class="so-order-lines" aria-label="Requested materials"><thead><tr><th>Code</th><th>Material</th><th>Unit</th><th class="so-data-quantity">Requested</th><th class="so-data-quantity">Dispatched</th><th class="so-data-quantity">Received</th><th class="so-data-quantity">Outstanding</th><th>Notes</th><th>Alternatives</th></tr></thead><tbody>${itemHtml}</tbody></table></div>`:'<div class="empty-state"><div class="empty-text">No items</div></div>'}
     <hr class="section-divider">
     <div style="font-size:0.6875rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Activity</div>
     ${activityHtml}`;
@@ -557,17 +553,14 @@ async function openDispatchDialog(orderId){
     if(outstanding<=0)return'';
     const alt=(alts||[]).filter(a=>a.pedido_item_id===i.id).slice(-1)[0];
     const altMat=alt?allMaterials.find(m=>Number(m.id)===Number(alt.alternative_material_id)):null;
-    return `<div class="wf-item" data-dispatch-item="${i.id}">
-      <div style="font-weight:700">${wfEscape(i.material_name_snapshot||i.materiales?.nombre||'Material')}</div>
-      <div style="font-size:0.6875rem;color:var(--text3)">Outstanding: ${outstanding} ${wfEscape(i.unit_snapshot||i.materiales?.unidad_medida||'')}</div>
-      ${altMat?`<div class="wf-alert">Approved alternative: <b>${wfEscape(altMat.nombre)}</b></div>`:''}
-      <div class="two-col" style="margin-top:8px">
-        <div class="form-group" style="margin:0"><label class="form-label">Dispatch now</label><input class="form-input wf-dispatch-qty" type="number" min="0" max="${outstanding}" step="any" value="0"></div>
-        <div class="form-group" style="margin:0"><label class="form-label">Material sent</label><select class="form-input wf-dispatch-material"><option value="${i.material_id}">Original material</option>${altMat?`<option value="${altMat.id}">Alternative: ${wfEscape(altMat.nombre)}</option>`:''}</select></div>
-      </div>
-    </div>`;
+    return `<tr data-dispatch-item="${i.id}">
+      <td>${wfEscape(i.material_code_snapshot||'–')}</td><td><strong>${wfEscape(i.material_name_snapshot||i.materiales?.nombre||'Material')}</strong></td>
+      <td>${wfEscape(i.unit_snapshot||i.materiales?.unidad_medida||'–')}</td><td class="so-data-quantity">${outstanding}</td>
+      <td><input aria-label="Dispatch quantity" class="form-input wf-dispatch-qty" type="number" min="0" max="${outstanding}" step="any" value="0"></td>
+      <td><select aria-label="Material sent" class="form-input wf-dispatch-material"><option value="${i.material_id}">Original material</option>${altMat?`<option value="${altMat.id}">Alternative: ${wfEscape(altMat.nombre)}</option>`:''}</select></td>
+    </tr>`;
   }).join('');
-  openWorkflowDialog('Dispatch Materials',rows||'<div class="empty-state"><div class="empty-text">Nothing outstanding.</div></div>',`<button class="btn btn-ghost" onclick="closeModal('modal-workflow-v2')">Cancel</button><button class="btn btn-primary" onclick="submitDispatch(${orderId})">Dispatch Materials</button>`);
+  openWorkflowDialog('Dispatch Materials',rows?`<div class="table-wrap"><table aria-label="Dispatch materials"><thead><tr><th>Code</th><th>Material</th><th>Unit</th><th>Outstanding</th><th>Dispatch now</th><th>Material sent</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty-state"><div class="empty-text">Nothing outstanding.</div></div>',`<button class="btn btn-ghost" onclick="closeModal('modal-workflow-v2')">Cancel</button><button class="btn btn-primary" onclick="submitDispatch(${orderId})">Dispatch Materials</button>`);
 }
 
 async function submitDispatch(orderId){
@@ -586,20 +579,19 @@ async function openReceiptDialog(dispatchId){
   const{data:dispatch,error}=await sb.from('order_dispatches').select('*, order_dispatch_items(*)').eq('id',dispatchId).single();
   if(error)return alert(error.message);
   const itemIds=(dispatch.order_dispatch_items||[]).map(x=>x.pedido_item_id);
-  const{data:orderItemsData}=itemIds.length?await sb.from('pedido_items').select('id,material_name_snapshot,unit_snapshot').in('id',itemIds):{data:[]};
+  const{data:orderItemsData}=itemIds.length?await sb.from('pedido_items').select('id,material_code_snapshot,material_name_snapshot,unit_snapshot').in('id',itemIds):{data:[]};
   const byId=new Map((orderItemsData||[]).map(i=>[i.id,i]));
   const rows=(dispatch.order_dispatch_items||[]).map(di=>{
     const i=byId.get(di.pedido_item_id)||{};
-    return `<div class="wf-item" data-receipt-item="${di.id}">
-      <div style="font-weight:700">${wfEscape(i.material_name_snapshot||'Material')}</div>
-      <div style="font-size:0.6875rem;color:var(--text3)">Store dispatched: ${wfNumber(di.quantity_dispatched)} ${wfEscape(i.unit_snapshot||'')}</div>
-      <div class="two-col" style="margin-top:8px">
-        <div class="form-group" style="margin:0"><label class="form-label">Actually received</label><input class="form-input wf-received-qty" type="number" min="0" max="${wfNumber(di.quantity_dispatched)}" step="any" value="${wfNumber(di.quantity_dispatched)}"></div>
-        <div class="form-group" style="margin:0"><label class="form-label">Observation</label><input class="form-input wf-received-note" placeholder="Missing, damaged, etc."></div>
-      </div>
-    </div>`;
+    const sent=wfNumber(di.quantity_dispatched);
+    return `<tr data-receipt-item="${di.id}">
+      <td>${wfEscape(i.material_code_snapshot||'–')}</td><td><strong>${wfEscape(i.material_name_snapshot||'Material')}</strong></td>
+      <td>${wfEscape(i.unit_snapshot||'–')}</td><td class="so-data-quantity">${sent}</td>
+      <td><input aria-label="Received quantity" class="form-input wf-received-qty" type="number" min="0" max="${sent}" step="any" value="${sent}"></td>
+      <td><input aria-label="Observation" class="form-input wf-received-note" placeholder="Missing, damaged, etc."></td>
+    </tr>`;
   }).join('');
-  openWorkflowDialog('Confirm Material Receipt',rows,`<button class="btn btn-ghost" onclick="closeModal('modal-workflow-v2')">Cancel</button><button class="btn btn-success" onclick="submitReceipt(${dispatchId})">Confirm Receipt</button>`);
+  openWorkflowDialog('Confirm Material Receipt',`<div class="table-wrap"><table aria-label="Confirm material receipt"><thead><tr><th>Code</th><th>Material</th><th>Unit</th><th>Dispatched</th><th>Received</th><th>Observation</th></tr></thead><tbody>${rows}</tbody></table></div>`,`<button class="btn btn-ghost" onclick="closeModal('modal-workflow-v2')">Cancel</button><button class="btn btn-success" onclick="submitReceipt(${dispatchId})">Confirm Receipt</button>`);
 }
 
 async function submitReceipt(dispatchId){
@@ -695,17 +687,12 @@ function renderUsersList(){
   }
 
   if(currentUserTab==='pending'){
-    c.innerHTML=users.map(u=>`
-      <div class="user-pending-card">
-        <div class="user-avatar" style="width:40px;height:40px">${wfEscape((u.full_name||u.email||'?')[0].toUpperCase())}</div>
-        <div style="flex:1">
-          <div class="user-pending-name">${wfEscape(u.full_name||'–')}</div>
-          <div class="user-pending-meta">${wfEscape(u.email||'')}</div>
-        </div>
-        <button class="btn btn-danger btn-sm" onclick="rejectUser('${u.id}')">Reject</button>
-        <button class="btn btn-success btn-sm" onclick="approveUser('${u.id}')">Approve</button>
-      </div>`
-    ).join('');
+    const pendingRows=users.map(u=>`<tr>
+      <td>${wfEscape(u.full_name||'–')}</td><td>${wfEscape(u.email||'–')}</td>
+      <td><div class="so-data-actions"><button class="btn btn-danger btn-sm" onclick="rejectUser('${wfEscape(u.id)}')">Reject</button>
+      <button class="btn btn-success btn-sm" onclick="approveUser('${wfEscape(u.id)}')">Approve</button></div></td>
+    </tr>`).join('');
+    c.innerHTML=`<div class="table-wrap"><table aria-label="Pending users"><thead><tr><th>User</th><th>Email</th><th>Actions</th></tr></thead><tbody>${pendingRows}</tbody></table></div>`;
     return;
   }
 

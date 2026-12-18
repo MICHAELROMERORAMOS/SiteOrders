@@ -847,6 +847,6 @@ tr:hover td {
 .hamburger-btn[aria-expanded="false"] .so-sidebar-wheel{transform:rotate(1turn)}
 .hamburger-btn[aria-expanded="false"] .so-sidebar-chevron{transform:rotate(.5turn)}
 @media(prefers-reduced-motion:no-preference){
- .hamburger-btn.so-sidebar-motion .so-sidebar-wheel{transition:transform 420ms cubic-bezier(.22,.75,.22,1)}
- .hamburger-btn.so-sidebar-motion .so-sidebar-chevron{transition:transform 360ms cubic-bezier(.22,.75,.22,1)}
+ .hamburger-btn.so-sidebar-motion .so-sidebar-wheel{transition:transform 1500ms ease-in-out}
+ .hamburger-btn.so-sidebar-motion .so-sidebar-chevron{transition:transform 1500ms ease-in-out}
 }

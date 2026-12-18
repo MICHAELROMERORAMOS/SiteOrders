@@ -6,6 +6,8 @@ assert.match(html,/class="so-sidebar-chevron"/);
 assert.match(css,/\[aria-expanded="false"\] \.so-sidebar-wheel\{transform:rotate\(1turn\)/);
 assert.match(css,/\[aria-expanded="false"\] \.so-sidebar-chevron\{transform:rotate\(\.5turn\)/);
 assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\s*\.hamburger-btn\.so-sidebar-motion/);
+assert.match(css,/\.so-sidebar-wheel\{transition:transform 1500ms ease-in-out/);
+assert.match(css,/\.so-sidebar-chevron\{transition:transform 1500ms ease-in-out/);
 function run(mobile,persisted){
  const el=()=>{const attrs=new Map(),classes=new Set();return{attrs,style:{},focused:false,focus(){this.focused=true;},setAttribute(k,v){attrs.set(k,v);},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k),toggle(k,v){const next=v??!classes.has(k);if(next)classes.add(k);else classes.delete(k);return next;}}}};
  const [aside,overlay,button,root]=[el(),el(),el(),el()],events={},store={'siteorders:sidebarCollapsed':persisted?'1':'0'},nodes={'app-sidebar':aside,'sidebar-overlay':overlay,'hamburger-btn':button};

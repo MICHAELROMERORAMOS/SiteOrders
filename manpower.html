@@ -1,46 +1,46 @@
 <!doctype html>
-<html lang="es">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Programación · SiteOrders</title>
+  <title>Schedule · SiteOrders</title>
   <link rel="stylesheet" href="./css/manpower.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./js/config.js?v=1"></script>
-  <script defer src="./js/manpower.js?v=2"></script>
+  <script defer src="./js/manpower.js?v=3"></script>
 </head>
 <body>
-  <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Volver a SiteOrders</a></header>
+  <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Back to SiteOrders</a></header>
   <main>
-    <h1 id="mp-title">Programación</h1>
-    <p id="mp-message" role="status" aria-live="polite">Comprobando tu sesión…</p>
+    <h1 id="mp-title">Schedule</h1>
+    <p id="mp-message" role="status" aria-live="polite">Checking your session…</p>
     <section id="mp-worker" hidden>
       <p class="mp-caption" id="mp-period"></p>
       <div id="mp-days" class="mp-days"></div>
-      <button id="mp-more" type="button" hidden>Ver más días</button>
+      <button id="mp-more" type="button" hidden>Show more days</button>
     </section>
     <section id="mp-owner" hidden>
-      <details class="mp-access"><summary>Acceso de empleados</summary>
-        <p class="mp-caption">Elige una cuenta de trabajador. Solo programación abre directamente su horario. Programación y materiales añade el catálogo y el envío de solicitudes para revisión.</p>
+      <details class="mp-access"><summary>Employee access</summary>
+        <p class="mp-caption">Choose an employee. Schedule only opens their own schedule directly. Schedule and Materials also lets them browse the catalogue and submit requests for review.</p>
         <form id="mp-access-form">
-          <label>Empleado <select id="mp-access-person" required></select></label>
-          <label>Permiso <select id="mp-access-mode" required><option value="">Sin cambio</option><option value="schedule">Solo programación</option><option value="materials">Programación y materiales</option></select></label>
-          <button type="submit">Guardar acceso</button>
+          <label>Employee <select id="mp-access-person" required></select></label>
+          <label>Access <select id="mp-access-mode" required><option value="">No change</option><option value="schedule">Schedule only</option><option value="materials">Schedule and Materials</option></select></label>
+          <button type="submit">Save access</button>
         </form>
       </details>
-      <p class="mp-caption">Guarda cambios como borrador. El equipo solo los verá cuando publiques.</p>
+      <p class="mp-caption">Save changes as a draft. The team only sees them after you publish.</p>
       <form id="mp-form">
-        <label>Desde <input id="mp-from" type="date" required></label>
-        <label>Hasta <input id="mp-to" type="date" required></label>
-        <label class="mp-check"><input id="mp-weekdays" type="checkbox" checked> Solo lunes a viernes</label>
-        <label>Obra <select id="mp-project" required></select></label>
-        <fieldset><legend>Personal con cuenta activa</legend><div id="mp-people" class="mp-people"></div></fieldset>
-        <button type="submit">Guardar borrador</button>
-        <button type="button" id="mp-refresh">Ver el período</button>
-        <button type="button" id="mp-publish" class="mp-primary" disabled>Publicar programación</button>
+        <label>From <input id="mp-from" type="date" required></label>
+        <label>To <input id="mp-to" type="date" required></label>
+        <label class="mp-check"><input id="mp-weekdays" type="checkbox" checked> Weekdays only</label>
+        <label>Site <select id="mp-project" required></select></label>
+        <fieldset><legend>Employees with an active account</legend><div id="mp-people" class="mp-people"></div></fieldset>
+        <button type="submit">Save draft</button>
+        <button type="button" id="mp-refresh">Review date range</button>
+        <button type="button" id="mp-publish" class="mp-primary" disabled>Publish schedule</button>
       </form>
       <p id="mp-review" class="mp-caption"></p>
-      <div class="mp-scroll"><table aria-label="Programación por empleado"><thead><tr><th>Fecha</th><th>Persona</th><th>Obra publicada</th><th>Borrador</th></tr></thead><tbody id="mp-rows"></tbody></table></div>
+      <div class="mp-scroll"><table aria-label="Employee schedule"><thead><tr><th>Date</th><th>Employee</th><th>Published site</th><th>Draft</th></tr></thead><tbody id="mp-rows"></tbody></table></div>
     </section>
   </main>
 </body>

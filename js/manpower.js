@@ -2,9 +2,9 @@
 
 const mpDay = /^\d{4}-\d{2}-\d{2}$/;
 function mpDate(value) {
-  if (!mpDay.test(value)) throw new Error('Elige una fecha válida.');
+  if (!mpDay.test(value)) throw new Error('Choose a valid date.');
   const d = new Date(value + 'T12:00:00Z');
-  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== value) throw new Error('Elige una fecha válida.');
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== value) throw new Error('Choose a valid date.');
   return d;
 }
 function mpPlus(value, days) {
@@ -15,7 +15,7 @@ function mpPlus(value, days) {
 function mpDays(from, to, weekdays = false) {
   const a = mpDate(from), b = mpDate(to);
   const length = Math.round((b-a)/86400000) + 1;
-  if (length < 1 || length > 31) throw new Error('Selecciona un período de 1 a 31 días.');
+  if (length < 1 || length > 31) throw new Error('Choose a date range of 1 to 31 days.');
   return Array.from({length}, (_,i) => mpPlus(from,i)).filter(d => !weekdays || ![0,6].includes(mpDate(d).getUTCDay()));
 }
 function mpToday(now = new Date()) {
@@ -28,7 +28,7 @@ function mpMaps(address) {
   url.searchParams.set('api','1'); url.searchParams.set('query',String(address).trim()); return url.href;
 }
 function mpFormat(day) {
-  return new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}).format(mpDate(day));
+  return new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}).format(mpDate(day));
 }
 
 async function startManpower(client) {
@@ -55,18 +55,18 @@ async function startManpower(client) {
     if (event==='SIGNED_OUT'||(signedId&&session?.user?.id&&session.user.id!==signedId)) {
       version++;
       $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();
-      alertText('La sesión terminó. Vuelve a SiteOrders para entrar.');
+      alertText('Your session ended. Go back to SiteOrders to sign in.');
     }
   });
 
   async function showWorker() {
     const tick=version, today=mpToday();
-    $('title').textContent='Mi programación';
+    $('title').textContent='My Schedule';
     const last=actual(await client.from('manpower_published').select('work_day').eq('worker_id',signedId)
       .gte('work_day',today).order('work_day',{ascending:false}).limit(1).maybeSingle())?.work_day;
     if(tick!==version)return;
     $('worker').hidden=false;
-    $('period').textContent=last?'Último día publicado: '+mpFormat(last):'Todavía no tienes días publicados.';
+    $('period').textContent=last?'Scheduled through: '+mpFormat(last):'No assignments have been published for you yet.';
     let from=today;
     async function addDays(){
       const cap=mpPlus(from,30), end=last&&last<cap?last:last?cap:today;
@@ -77,23 +77,23 @@ async function startManpower(client) {
       for(const day of mpDays(from,end)){
         const row=byDay.get(day);
         const box=node('article');box.className='mp-day';
-        box.append(node('h2',(day===today?'Hoy · ':'')+mpFormat(day)),node('p',row?[row.project_code,row.project_name].filter(Boolean).join(' · '):'Por confirmar'));
+        box.append(node('h2',(day===today?'Today · ':'')+mpFormat(day)),node('p',row?[row.project_code,row.project_name].filter(Boolean).join(' · '):'To be confirmed'));
         if(row?.site_address){
           box.append(node('p',row.site_address));
-          const link=node('a','Cómo llegar');link.href=mpMaps(row.site_address);link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+          const link=node('a','Directions');link.href=mpMaps(row.site_address);link.target='_blank';link.rel='noopener noreferrer';box.append(link);
         }
         $('days').append(box);
       }
       from=mpPlus(end,1);
       $('more').hidden=!last||from>last;
     }
-    $('more').onclick=async ()=>{const b=$('more');b.disabled=true;try{await addDays()}catch{alertText('No se pudieron cargar más días. Vuelve a intentar.')}finally{b.disabled=false}};
+    $('more').onclick=async ()=>{const b=$('more');b.disabled=true;try{await addDays()}catch{alertText('Could not load more days. Please try again.')}finally{b.disabled=false}};
     await addDays();
     if(tick===version)alertText();
   }
 
   async function showOwner(){
-    $('title').textContent='Programación del personal';
+    $('title').textContent='Staff Schedule';
     const tick=version, today=mpToday();
     $('from').value=today;$('to').value=mpPlus(today,6);
     const [people,projects]=await Promise.all([
@@ -103,10 +103,10 @@ async function startManpower(client) {
     if(tick!==version)return;
     const peopleById=new Map(people.map(p=>[p.id,p]));
     const projectById=new Map(projects.map(p=>[String(p.id),p]));
-    $('project').replaceChildren(new Option('Selecciona una obra',''),new Option('Quitar asignación publicada','cancel'),...projects.map(p=>new Option([p.codigo,p.nombre].filter(Boolean).join(' · '),String(p.id))));
+    $('project').replaceChildren(new Option('Select a site',''),new Option('Remove published assignment','cancel'),...projects.map(p=>new Option([p.codigo,p.nombre].filter(Boolean).join(' · '),String(p.id))));
     $('people').replaceChildren(...people.map(p=>{
       const label=node('label'),check=node('input');check.type='checkbox';check.value=p.id;
-      label.append(check,node('span',p.full_name||'Usuario sin nombre'));return label;
+      label.append(check,node('span',p.full_name||'Unnamed employee'));return label;
     }));
     $('owner').hidden=false;
     const accessPerson=$('access-person');
@@ -114,7 +114,7 @@ async function startManpower(client) {
     try {
       const currentModes=actual(await client.rpc('get_workforce_access_for_owner'))||[];
       const modes=new Map(currentModes.map(row=>[row.worker_id,row.access_mode]));
-      accessPerson.replaceChildren(new Option('Selecciona un empleado',''), ...people.filter(p=>['worker','encargado'].includes(p.role)).map(p=>new Option(p.full_name||'Usuario sin nombre',p.id)));
+      accessPerson.replaceChildren(new Option('Select an employee',''), ...people.filter(p=>['worker','encargado'].includes(p.role)).map(p=>new Option(p.full_name||'Unnamed employee',p.id)));
       accessPerson.onchange=()=>{accessMode.value=modes.get(accessPerson.value)||'';};
       $('access-form').onsubmit=async e=>{
         e.preventDefault();
@@ -124,14 +124,14 @@ async function startManpower(client) {
         try{
           const newMode=actual(await client.rpc('set_workforce_access',{p_worker_id:person,p_materials:mode==='materials'}));
           if(tick!==version)return;
-          modes.set(person,newMode);alertText('Permiso guardado para '+(peopleById.get(person)?.full_name||'el empleado')+'.');
-        }catch{alertText('No se pudo guardar el permiso.');}
+          modes.set(person,newMode);alertText('Access saved for '+(peopleById.get(person)?.full_name||'the employee')+'.');
+        }catch{alertText('Could not save access.');}
         finally{button.disabled=false;}
       };
     } catch { $('access-form').hidden=true; }
     let review=null, reviewVersion=0, busy=false;
     const selectedRange=()=>[$('from').value,$('to').value];
-    const changed=()=>{review=null;reviewVersion++;$('publish').disabled=true;$('rows').replaceChildren();$('review').textContent='Actualiza la vista para revisar este período.';};
+    const changed=()=>{review=null;reviewVersion++;$('publish').disabled=true;$('rows').replaceChildren();$('review').textContent='Review this date range to see the latest changes.';};
     $('from').onchange=changed;$('to').onchange=changed;
     async function refresh(){
       const [from,to]=selectedRange();mpDays(from,to);
@@ -148,18 +148,18 @@ async function startManpower(client) {
       $('rows').replaceChildren(...keys.map(k=>{
         const d=draftByKey.get(k), l=liveByKey.get(k), r=d||l, p=d&&projectById.get(String(d.project_id));
         const tr=node('tr');
-        tr.append(node('td',mpFormat(r.work_day)),node('td',peopleById.get(r.worker_id)?.full_name||'Cuenta no activa'),
+        tr.append(node('td',mpFormat(r.work_day)),node('td',peopleById.get(r.worker_id)?.full_name||'Inactive account'),
           node('td',l?[l.project_code,l.project_name].filter(Boolean).join(' · '):'—'),
-          node('td',!d?'—':p?[p.codigo,p.nombre].filter(Boolean).join(' · '):'Quitar asignación'));
+          node('td',!d?'—':p?[p.codigo,p.nombre].filter(Boolean).join(' · '):'Remove assignment'));
         return tr;
       }));
-      review={from,to,count:drafts.length};$('review').textContent=drafts.length+' cambios pendientes de publicar.';$('publish').disabled=!drafts.length;
+      review={from,to,count:drafts.length};$('review').textContent=drafts.length+' changes waiting to be published.';$('publish').disabled=!drafts.length;
     }
     async function safely(work){
       if(busy||tick!==version)return;
-      busy=true;alertText('Trabajando…');
-      try{await work();if($('message').textContent==='Trabajando…')alertText();}
-      catch(error){alertText(error?.code==='42501'?'Tu cuenta no tiene permiso para esta acción.':error instanceof Error?error.message:'No se pudo completar la operación. Vuelve a intentar.');}
+      busy=true;alertText('Working…');
+      try{await work();if($('message').textContent==='Working…')alertText();}
+      catch(error){alertText(error?.code==='42501'?'Your account does not have permission for this action.':error instanceof Error?error.message:'Could not complete the action. Please try again.');}
       finally{busy=false;}
     }
     $('refresh').onclick=()=>safely(refresh);
@@ -167,43 +167,43 @@ async function startManpower(client) {
       e.preventDefault();
       return safely(async ()=>{
         const ids=[...$('people').querySelectorAll('input:checked')].map(e=>e.value);
-        if(!ids.length)throw new Error('Selecciona al menos una persona.');
+        if(!ids.length)throw new Error('Select at least one employee.');
         const project=$('project').value, [from,to]=selectedRange(), days=mpDays(from,to,$('weekdays').checked);
-        if(!days.length)throw new Error('No hay días laborables en el período.');
-        if(project!=='cancel'&&!projectById.has(project))throw new Error('Selecciona una obra.');
+        if(!days.length)throw new Error('There are no weekdays in the selected range.');
+        if(project!=='cancel'&&!projectById.has(project))throw new Error('Select a site.');
         const rows=ids.flatMap(worker_id=>days.map(work_day=>({worker_id,work_day,project_id:project==='cancel'?null:Number(project)})));
         actual(await client.from('manpower_draft').upsert(rows,{onConflict:'worker_id,work_day'}));
-        await refresh();alertText('Borrador guardado. El equipo aún no ve estos cambios.');
+        await refresh();alertText('Draft saved. The team cannot see these changes yet.');
       });
     };
     $('publish').onclick=()=>safely(async ()=>{
       const [from,to]=selectedRange();
-      if(!review?.count||review.from!==from||review.to!==to)throw new Error('Revisa el período antes de publicar.');
-      if(!window.confirm('¿Publicar los cambios del '+from+' al '+to+'?'))return;
+      if(!review?.count||review.from!==from||review.to!==to)throw new Error('Review the date range before publishing.');
+      if(!window.confirm('Publish changes from '+from+' to '+to+'?'))return;
       const count=actual(await client.rpc('publish_manpower_range',{p_from:from,p_to:to}));
-      await refresh();alertText(count+' cambios publicados.');
+      await refresh();alertText(count+' changes published.');
     });
-    try{await refresh();alertText()}catch{alertText('La programación todavía no está habilitada en este entorno.');}
+    try{await refresh();alertText()}catch{alertText('Scheduling is not enabled in this environment yet.');}
   }
 
   try{
     const response=await client.auth.getUser();
     signedId=response.data?.user?.id||null;
-    if(!signedId){alertText('Inicia sesión en SiteOrders y vuelve a abrir esta ventana.');return;}
+    if(!signedId){alertText('Sign in to SiteOrders and reopen this window.');return;}
     const tick=version, profile=await activeProfile(signedId);
     if(tick!==version)return;
-    if(profile?.status!=='activo'){alertText('Tu cuenta debe estar activa para ver la programación.');return;}
+    if(profile?.status!=='activo'){alertText('Your account must be active to view the schedule.');return;}
     if(!owner(profile)){
       const mode=typeof client.rpc==='function'?await client.rpc('get_my_workforce_access'):{data:null};
       if(tick!==version)return;
       if(mode.data==='schedule')$('orders-link').hidden=true;
     }
     await (owner(profile)?showOwner():showWorker());
-  }catch{alertText('No se pudo cargar la programación. Vuelve a SiteOrders y comprueba tu sesión.');}
+  }catch{alertText('Could not load the schedule. Go back to SiteOrders and check your session.');}
 }
 
 if(typeof window!=='undefined') {
   if(window.supabase) startManpower(window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY));
-  else document.getElementById('mp-message').textContent='No se pudo conectar. Comprueba tu conexión y recarga.';
+  else document.getElementById('mp-message').textContent='Could not connect. Check your connection and reload.';
 }
 if(typeof module!=='undefined')module.exports={mpDate,mpPlus,mpDays,mpToday,mpMaps};

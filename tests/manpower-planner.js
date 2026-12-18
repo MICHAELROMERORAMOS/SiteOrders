@@ -14,4 +14,7 @@ assert.equal(map.origin,'https://www.google.com');
 assert.equal(map.searchParams.get('query'),'Calle & sitio de prueba');
 assert.match(fs.readFileSync('index.html','utf8'),/href="\.\/manpower\.html" target="_blank" rel="noopener"/);
 assert.doesNotMatch(fs.readFileSync('manpower.html','utf8'),/localStorage|A[a-z]+ Johny|Caramuscio/i);
+assert.match(fs.readFileSync('manpower.html','utf8'), /lang="en-GB"/);
+assert.match(fs.readFileSync('js/manpower.js','utf8'), /My Schedule/);
+assert.equal(new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(mpDate('2026-12-18')),'Friday');
 console.log('Manpower date ranges, Malta time, map link and separate window passed.');

@@ -20,11 +20,11 @@ async function open(user){
 (async()=>{
  const signedOut=await open(null);
  assert.deepEqual(signedOut.calls,[]);
- assert.match(signedOut.document.getElementById('mp-message').textContent,/Inicia sesión/);
+ assert.match(signedOut.document.getElementById('mp-message').textContent,/Sign in to SiteOrders/);
  const {document,client,calls}=await open({id:'worker-a'});
  assert.equal(document.getElementById('mp-owner').hidden,true);
  const days=document.getElementById('mp-days');
- assert.match(days.textContent,/Por confirmar/);
+ assert.match(days.textContent,/To be confirmed/);
  assert.match(days.textContent,/Synthetic Alpha/);
  assert.doesNotMatch(days.textContent,/Synthetic Beta/);
  assert.equal(days.querySelectorAll('article').length,2);

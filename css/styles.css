@@ -838,3 +838,15 @@ tr:hover td {
 :root[data-so-theme="light"]{--bg:#f8f8f8;--bg2:#fff;--bg3:#f1f1f1;--bg4:#e8ebee;--accent:#343942;--accent2:#292d33;--accent-bg:rgba(52,57,66,.10);--accent-border:rgba(52,57,66,.26)}
 :root[data-so-theme="teal"]{--accent:#14665e;--accent2:#0e514a;--accent-bg:rgba(20,102,94,.10);--accent-border:rgba(20,102,94,.28)}
 :root[data-so-theme="aubergine"]{--bg:#1c1425;--bg2:#2b2034;--bg3:#3d2c49;--bg4:#49325b;--border:#644f70;--border2:#766282;--text:#f4edf8;--text2:#e1d5e9;--text3:#cdbee0;--accent:#e1bdff;--accent2:#ebd5ff;--accent-bg:rgba(225,189,255,.16);--accent-border:rgba(225,189,255,.40)}
+
+/* The sidebar button keeps its position while its wheel and arrow spin. */
+.hamburger-btn:has(.so-sidebar-icon){border-radius:50%;padding:0}
+.so-sidebar-icon{display:block;flex:none;pointer-events:none}
+.so-sidebar-wheel,.so-sidebar-chevron{transform-box:view-box;transform-origin:50% 50%}
+.so-sidebar-wheel-mark{stroke:var(--accent)}
+.hamburger-btn[aria-expanded="false"] .so-sidebar-wheel{transform:rotate(1turn)}
+.hamburger-btn[aria-expanded="false"] .so-sidebar-chevron{transform:rotate(.5turn)}
+@media(prefers-reduced-motion:no-preference){
+ .hamburger-btn.so-sidebar-motion .so-sidebar-wheel{transition:transform 420ms cubic-bezier(.22,.75,.22,1)}
+ .hamburger-btn.so-sidebar-motion .so-sidebar-chevron{transition:transform 360ms cubic-bezier(.22,.75,.22,1)}
+}

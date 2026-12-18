@@ -20,7 +20,6 @@ function syncSidebarState(){
   sidebar.setAttribute('aria-hidden',String(!visible));
   button.setAttribute('aria-expanded',String(visible));
   button.title=visible?'Hide sidebar':'Show sidebar';button.setAttribute('aria-label',button.title);
-  document.getElementById('so-sidebar-arrow')?.setAttribute('d',visible?'M15 9l-3 3 3 3':'M12 9l3 3-3 3');
 }
 function toggleSidebar(){
   if(soSidebarMedia.matches)document.getElementById('app-sidebar').classList.toggle('open');
@@ -38,4 +37,6 @@ if(soSidebarMedia.addEventListener)soSidebarMedia.addEventListener('change',clos
 else if(soSidebarMedia.addListener)soSidebarMedia.addListener(closeSidebar);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&soSidebarMedia.matches&&document.getElementById('app-sidebar').classList.contains('open')){closeSidebar();document.getElementById('hamburger-btn').focus();}});
 syncSidebarState();
+const soSidebarButton=document.getElementById('hamburger-btn');
+if(soSidebarButton)window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>soSidebarButton.classList.add('so-sidebar-motion')));
 document.addEventListener('click',e=>{if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('open');});

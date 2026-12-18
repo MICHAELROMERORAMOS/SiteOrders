@@ -17,7 +17,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event.head_commit.message == 'Publish SiteOrders material catalogue without live balances' ||
-       github.event.head_commit.message == 'Publish SiteOrders workforce schedule and request review')
+       github.event.head_commit.message == 'Publish SiteOrders workforce schedule and request review' ||
+       github.event.head_commit.message == 'Animate SiteOrders sidebar toggle')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment:
@@ -33,6 +34,7 @@ jobs:
           node tests/bulk-material-import.js
           node tests/optional-export-sku.js
           node tests/manpower-planner.js
+          node tests/sidebar-wheel.js
           npm install --prefix /tmp/workforce-ci --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3 linkedom@0.18.12
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-delegation.js
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-import.js

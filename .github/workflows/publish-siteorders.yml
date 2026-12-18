@@ -16,7 +16,8 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       github.event.head_commit.message == 'Publish SiteOrders material catalogue without live balances')
+       github.event.head_commit.message == 'Publish SiteOrders material catalogue without live balances' ||
+       github.event.head_commit.message == 'Publish SiteOrders workforce schedule and request review')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment:
@@ -31,11 +32,12 @@ jobs:
           node tests/allocation-overview.js
           node tests/bulk-material-import.js
           node tests/optional-export-sku.js
+          node tests/manpower-planner.js
       - uses: actions/configure-pages@v5
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html .nojekyll _site/
+          cp index.html manpower.html .nojekyll _site/
           cp -R assets css js _site/
           printf '%s\n' "$GITHUB_SHA" > _site/release.txt
       - uses: actions/upload-pages-artifact@v3
@@ -52,7 +54,8 @@ jobs:
           set -eu
           for i in $(seq 1 12); do
             if [ "$(curl -fsSL --max-time 15 "${SITE_URL%/}/release.txt?v=$GITHUB_SHA" || true)" = "$GITHUB_SHA" ]; then
-              echo "Published commit verified: $GITHUB_SHA"
+              curl -fsSL --max-time 15 "${SITE_URL%/}/manpower.html?v=$GITHUB_SHA" | grep -q 'lang="en-GB"'
+              echo "Published commit and schedule verified: $GITHUB_SHA"
               exit 0
             fi
             sleep 10

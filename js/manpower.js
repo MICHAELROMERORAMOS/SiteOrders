@@ -31,6 +31,25 @@ function mpFormat(day) {
   return new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}).format(mpDate(day));
 }
 
+function mpPeriod(anchor,mode,weekend=false){
+  const d=mpDate(anchor);
+  if(mode==='month'){
+    const from=anchor.slice(0,7)+'-01';
+    const to=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).toISOString().slice(0,10);
+    return {from,to,days:mpDays(from,to),offset:(mpDate(from).getUTCDay()+6)%7};
+  }
+  const from=mpPlus(anchor,-((d.getUTCDay()+6)%7)),to=mpPlus(from,weekend?6:4);
+  return {from,to,days:mpDays(from,to),offset:0};
+}
+function mpPeriodMove(anchor,mode,direction){
+  const d=mpDate(anchor);
+  if(mode==='month')return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+direction,1)).toISOString().slice(0,10);
+  return mpPlus(anchor,direction*7);
+}
+function mpRosterRows(rows,person,site){
+  return rows.filter(r=>(!person||r.person_key===person)&&(!site||r.site_key===site));
+}
+
 async function startManpower(client) {
   const $ = id=>document.getElementById('mp-'+id);
   const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=value;return el;};
@@ -54,7 +73,7 @@ async function startManpower(client) {
   client.auth.onAuthStateChange((event,session)=>{
     if (event==='SIGNED_OUT'||(signedId&&session?.user?.id&&session.user.id!==signedId)) {
       version++;
-      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();$('import-rows').replaceChildren();$('import-person').replaceChildren();$('import-site').replaceChildren();$('import-phone').textContent='';
+      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();$('import-rows').replaceChildren();$('import-calendar').replaceChildren();$('import-count').textContent='';$('import-person').replaceChildren();$('import-site').replaceChildren();$('import-phone').textContent='';
       alertText('Your session ended. Go back to SiteOrders to sign in.');
     }
   });
@@ -121,56 +140,108 @@ async function startManpower(client) {
   }
 
   function setupImported(tick,today){
-    const panel=$('imported'), info=$('import-info'), count=$('import-count');
-    const from=$('import-from'),to=$('import-to'),person=$('import-person'),site=$('import-site');
-    let ready=false,busy=false,contactVersion=0;
-    person.onchange=async ()=>{
-      const selected=person.value, request=++contactVersion, phone=$('import-phone');
-      phone.textContent='';
+    const panel=$('imported'), info=$('import-info'), count=$('import-count'), anchor=$('import-anchor');
+    const person=$('import-person'),site=$('import-site'),calendar=$('import-calendar'),detail=$('import-rows');
+    const week=$('import-week'),month=$('import-month'),weekend=$('import-weekend'),prev=$('import-prev'),next=$('import-next');
+    const phone=$('import-phone'),title=$('import-period');
+    const rangeDate=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    const monthName=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+    let summary=null,initialising=false,mode='week',selected=null,rows=[], request=0,contactRequest=0;
+    function draw(range){
+      const visible=mpRosterRows(rows,person.value,site.value),byDay=new Map();
+      for(const row of visible){
+        if(!byDay.has(row.work_day))byDay.set(row.work_day,[]);
+        byDay.get(row.work_day).push(row);
+      }
+      const valid=range.days.filter(day=>day>=summary.first_day&&day<=summary.last_day);
+      if(!valid.includes(selected))selected=valid.includes(anchor.value)?anchor.value:valid[0];
+      const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].slice(0,mode==='week'&&!weekend.checked?5:7);
+      const grid=node('div');grid.className='mp-cal';grid.style.setProperty('--days',String(labels.length));
+      for(const label of labels){const h=node('span',label);h.className='mp-cal-head';grid.append(h);}
+      for(let i=0;i<range.offset;i++)grid.append(node('span'));
+      for(const day of range.days){
+        const entries=byDay.get(day)||[], real=entries.filter(row=>row.site_kind==='project').length;
+        const b=node('button');b.type='button';b.className='mp-cal-day';b.disabled=!valid.includes(day);
+        b.setAttribute('aria-pressed',String(day===selected));
+        b.setAttribute('aria-label',mpFormat(day)+': '+real+' people on projects; '+(entries.length-real)+' other entries');
+        b.append(node('strong',String(Number(day.slice(-2)))),node('span',real?String(real):entries.length?'•':''));
+        b.onclick=()=>{selected=day;draw(range);calendar.querySelector('[aria-pressed="true"]')?.focus();};
+        grid.append(b);
+      }
+      calendar.replaceChildren(grid);
+      count.textContent=visible.length+' entries matching your filters. Calendar numbers show people assigned to projects.';
+      detail.replaceChildren();
       if(!selected)return;
+      const entries=byDay.get(selected)||[];
+      detail.append(node('h3',mpFormat(selected)));
+      if(!entries.length){detail.append(node('p','No entries match this day and filters.'));return;}
+      const grouped=new Map();
+      for(const row of entries){
+        if(!grouped.has(row.site_key))grouped.set(row.site_key,[]);
+        grouped.get(row.site_key).push(row);
+      }
+      const groups=node('div');groups.className='mp-day-groups';
+      const sorted=[...grouped.values()].sort((a,b)=>(a[0].site_kind==='project'?0:1)-(b[0].site_kind==='project'?0:1)||a[0].site_name.localeCompare(b[0].site_name));
+      for(const group of sorted){
+        const card=node('section');card.className='mp-day-group';
+        const list=node('ul');
+        for(const row of group)list.append(node('li',row.employee));
+        card.append(node('h4',group[0].site_name+' · '+group.length),list);groups.append(card);
+      }
+      detail.append(groups);
+    }
+    const compute=()=>mpPeriod(anchor.value,mode,weekend.checked);
+    const intersects=range=>range.to>=summary.first_day&&range.from<=summary.last_day;
+    const clamp=d=>d<summary.first_day?summary.first_day:d>summary.last_day?summary.last_day:d;
+    let displayed=null;
+    async function load(){
+      if(!summary||tick!==version||!anchor.value)return;
+      const range=compute(), n=++request;
+      week.setAttribute('aria-pressed',String(mode==='week'));month.setAttribute('aria-pressed',String(mode==='month'));
+      $('import-weekend-label').hidden=mode!=='week';
+      prev.disabled=!intersects(mpPeriod(mpPeriodMove(anchor.value,mode,-1),mode,weekend.checked));
+      next.disabled=!intersects(mpPeriod(mpPeriodMove(anchor.value,mode,1),mode,weekend.checked));
+      title.textContent=mode==='month'?monthName.format(mpDate(range.from)):rangeDate.formatRange(mpDate(range.from),mpDate(range.to));
+      displayed=null;calendar.replaceChildren();detail.replaceChildren();count.textContent='Loading…';
       try{
-        const number=actual(await client.rpc('get_imported_staff_contact',{p_person:selected}));
-        if(tick!==version||request!==contactVersion)return;
-        phone.textContent=number?'Contact number: '+number:'No contact number in the source workbook.';
-      }catch{if(tick===version&&request===contactVersion)phone.textContent='Could not load the contact number.';}
-    };
-    const show=async ()=>{
-      if(!ready||busy||tick!==version)return;
-      busy=true;$('import-rows').replaceChildren();count.textContent='Loading…';
+        const result=await allPages(()=>client.rpc('get_imported_manpower_range',{p_from:range.from,p_to:range.to,p_person:null,p_site:null}));
+        if(tick!==version||n!==request)return;
+        displayed=range;rows=result;draw(range);
+      }catch{if(tick===version&&n===request)count.textContent='Could not load this period. Pick a date to try again.';}
+    }
+    function selectMode(value){if(mode===value)return;mode=value;if(selected)anchor.value=selected;return load();}
+    function step(direction){anchor.value=clamp(mpPeriodMove(anchor.value,mode,direction));selected=null;return load();}
+    week.onclick=()=>selectMode('week');month.onclick=()=>selectMode('month');
+    prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+    weekend.onchange=()=>load();anchor.onchange=()=>{if(anchor.value)anchor.value=clamp(anchor.value);selected=anchor.value;return load();};
+    site.onchange=()=>{if(displayed)draw(displayed);};
+    person.onchange=async ()=>{
+      if(displayed)draw(displayed);
+      const id=person.value, n=++contactRequest;
+      phone.textContent='';
+      if(!id)return;
       try{
-        const p_from=from.value,p_to=to.value,p_person=person.value||null,p_site=site.value||null;
-        mpDays(p_from,p_to);
-        const rows=await allPages(()=>client.rpc('get_imported_manpower_range',{p_from,p_to,p_person,p_site}));
-        if(tick!==version)return;
-        $('import-rows').replaceChildren(...rows.map(r=>{
-          const tr=node('tr');
-          tr.append(node('td',mpFormat(r.work_day)),node('td',r.employee),node('td',r.site_name));
-          return tr;
-        }));
-        count.textContent=rows.length?rows.length+' entries in this range.':'No entries match this date range and filters.';
-      }catch(e){if(tick===version)count.textContent=e instanceof Error?e.message:'Could not load the imported entries.';}
-      finally{busy=false;}
+        const number=actual(await client.rpc('get_imported_staff_contact',{p_person:id}));
+        if(tick===version&&n===contactRequest)phone.textContent=number?'Contact number: '+number:'No contact number in the source workbook.';
+      }catch{if(tick===version&&n===contactRequest)phone.textContent='Could not load the contact number.';}
     };
+    $('import-clear').onclick=()=>{person.value='';site.value='';return person.onchange();};
     panel.hidden=false;
-    $('import-form').onsubmit=e=>{e.preventDefault();return show();};
     panel.ontoggle=async ()=>{
-      if(!panel.open||ready||busy||tick!==version)return;
-      busy=true;info.textContent='Loading imported schedule…';
+      if(!panel.open||summary||initialising||tick!==version)return;
+      initialising=true;info.textContent='Loading imported schedule…';
       try{
         const data=actual(await client.rpc('get_imported_manpower_summary'));
         if(tick!==version)return;
         if(!data.first_day){info.textContent='No schedule has been imported.';return;}
+        summary=data;
         info.textContent=data.people.length+' people · '+data.entries+' entries · '+data.first_day+' to '+data.last_day;
         person.replaceChildren(new Option('All employees',''),...data.people.map(p=>new Option(p.name,p.id)));
         site.replaceChildren(new Option('All projects and statuses',''),...data.sites.map(p=>new Option(p.name,p.id)));
-        from.min=to.min=data.first_day;from.max=to.max=data.last_day;
-        from.value=today<data.first_day?data.first_day:today>data.last_day?mpPlus(data.last_day,-6):today;
-        if(from.value<data.first_day)from.value=data.first_day;
-        to.value=[mpPlus(from.value,6),data.last_day].sort()[0];
-        ready=true;
+        anchor.min=data.first_day;anchor.max=data.last_day;anchor.value=clamp(today);selected=anchor.value;
       }catch{if(tick===version)info.textContent='Could not load the imported schedule.';}
-      finally{busy=false;}
-      if(ready)await show();
+      finally{initialising=false;}
+      if(summary)await load();
     };
   }
 
@@ -312,4 +383,4 @@ if(typeof window!=='undefined') {
   if(window.supabase) startManpower(window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY));
   else document.getElementById('mp-message').textContent='Could not connect. Check your connection and reload.';
 }
-if(typeof module!=='undefined')module.exports={mpDate,mpPlus,mpDays,mpToday,mpMaps};
+if(typeof module!=='undefined')module.exports={mpDate,mpPlus,mpDays,mpToday,mpMaps,mpPeriod,mpPeriodMove,mpRosterRows,startManpower};

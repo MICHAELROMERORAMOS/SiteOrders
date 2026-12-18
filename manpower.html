@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Schedule · SiteOrders</title>
-  <link rel="stylesheet" href="./css/manpower.css?v=2">
+  <link rel="stylesheet" href="./css/manpower.css?v=3">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./js/config.js?v=1"></script>
-  <script defer src="./js/manpower.js?v=6"></script>
+  <script defer src="./js/manpower.js?v=7"></script>
 </head>
 <body>
   <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Back to SiteOrders</a></header>
@@ -29,16 +29,28 @@
       <details class="mp-access" id="mp-imported" hidden><summary>Imported schedule</summary>
         <p id="mp-import-info" class="mp-caption" aria-live="polite"></p>
         <p class="mp-caption">Only the owner can view these records. Imported people are not linked to SiteOrders accounts.</p>
-        <form id="mp-import-form">
-          <label>From <input id="mp-import-from" type="date" required></label>
-          <label>To <input id="mp-import-to" type="date" required></label>
+        <div class="mp-dash-controls">
+          <div class="mp-view-switch" role="group" aria-label="Calendar view">
+            <button type="button" id="mp-import-week" aria-pressed="true">Week</button>
+            <button type="button" id="mp-import-month" aria-pressed="false">Month</button>
+          </div>
+          <div class="mp-period-controls">
+            <button type="button" id="mp-import-prev" aria-label="Previous period">‹</button>
+            <label>Go to date <input id="mp-import-anchor" type="date"></label>
+            <button type="button" id="mp-import-next" aria-label="Next period">›</button>
+          </div>
+        </div>
+        <div class="mp-dash-controls mp-dash-filters">
           <label>Employee <select id="mp-import-person"></select></label>
           <label>Project or status <select id="mp-import-site"></select></label>
-          <button type="submit">Show imported schedule</button>
-        </form>
+          <button type="button" id="mp-import-clear">Clear filters</button>
+          <label class="mp-check" id="mp-import-weekend-label"><input type="checkbox" id="mp-import-weekend"> Show weekends</label>
+        </div>
         <p id="mp-import-phone" class="mp-caption" aria-live="polite"></p>
-        <p id="mp-import-count" class="mp-caption" aria-live="polite"></p>
-        <div class="mp-scroll"><table aria-label="Imported personnel schedule"><thead><tr><th>Date</th><th>Employee</th><th>Project or status</th></tr></thead><tbody id="mp-import-rows"></tbody></table></div>
+        <h2 id="mp-import-period"></h2>
+        <p id="mp-import-count" class="mp-caption" role="status"></p>
+        <div id="mp-import-calendar" aria-label="Schedule calendar"></div>
+        <div id="mp-import-rows" aria-live="polite"></div>
       </details>
       <details class="mp-access" id="mp-editor-access" hidden><summary>Scheduling permissions</summary>
         <p class="mp-caption">Only the owner can grant or remove permission to change schedules.</p>

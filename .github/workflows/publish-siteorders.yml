@@ -33,10 +33,11 @@ jobs:
           node tests/bulk-material-import.js
           node tests/optional-export-sku.js
           node tests/manpower-planner.js
-          npm install --prefix /tmp/workforce-ci --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3
+          npm install --prefix /tmp/workforce-ci --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3 linkedom@0.18.12
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-delegation.js
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-import.js
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-contacts.js
+          NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-calendar.js
       - uses: actions/configure-pages@v5
       - name: Prepare static site
         run: |

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./css/manpower.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./js/config.js?v=1"></script>
-  <script defer src="./js/manpower.js?v=5"></script>
+  <script defer src="./js/manpower.js?v=6"></script>
 </head>
 <body>
   <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Back to SiteOrders</a></header>
@@ -36,6 +36,7 @@
           <label>Project or status <select id="mp-import-site"></select></label>
           <button type="submit">Show imported schedule</button>
         </form>
+        <p id="mp-import-phone" class="mp-caption" aria-live="polite"></p>
         <p id="mp-import-count" class="mp-caption" aria-live="polite"></p>
         <div class="mp-scroll"><table aria-label="Imported personnel schedule"><thead><tr><th>Date</th><th>Employee</th><th>Project or status</th></tr></thead><tbody id="mp-import-rows"></tbody></table></div>
       </details>

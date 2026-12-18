@@ -54,7 +54,7 @@ async function startManpower(client) {
   client.auth.onAuthStateChange((event,session)=>{
     if (event==='SIGNED_OUT'||(signedId&&session?.user?.id&&session.user.id!==signedId)) {
       version++;
-      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();$('import-rows').replaceChildren();$('import-person').replaceChildren();$('import-site').replaceChildren();
+      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();$('import-rows').replaceChildren();$('import-person').replaceChildren();$('import-site').replaceChildren();$('import-phone').textContent='';
       alertText('Your session ended. Go back to SiteOrders to sign in.');
     }
   });
@@ -123,7 +123,17 @@ async function startManpower(client) {
   function setupImported(tick,today){
     const panel=$('imported'), info=$('import-info'), count=$('import-count');
     const from=$('import-from'),to=$('import-to'),person=$('import-person'),site=$('import-site');
-    let ready=false,busy=false;
+    let ready=false,busy=false,contactVersion=0;
+    person.onchange=async ()=>{
+      const selected=person.value, request=++contactVersion, phone=$('import-phone');
+      phone.textContent='';
+      if(!selected)return;
+      try{
+        const number=actual(await client.rpc('get_imported_staff_contact',{p_person:selected}));
+        if(tick!==version||request!==contactVersion)return;
+        phone.textContent=number?'Contact number: '+number:'No contact number in the source workbook.';
+      }catch{if(tick===version&&request===contactVersion)phone.textContent='Could not load the contact number.';}
+    };
     const show=async ()=>{
       if(!ready||busy||tick!==version)return;
       busy=true;$('import-rows').replaceChildren();count.textContent='Loading…';

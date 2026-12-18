@@ -54,7 +54,7 @@ async function startManpower(client) {
   client.auth.onAuthStateChange((event,session)=>{
     if (event==='SIGNED_OUT'||(signedId&&session?.user?.id&&session.user.id!==signedId)) {
       version++;
-      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();
+      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();$('import-rows').replaceChildren();$('import-person').replaceChildren();$('import-site').replaceChildren();
       alertText('Your session ended. Go back to SiteOrders to sign in.');
     }
   });
@@ -120,6 +120,50 @@ async function startManpower(client) {
     await load();
   }
 
+  function setupImported(tick,today){
+    const panel=$('imported'), info=$('import-info'), count=$('import-count');
+    const from=$('import-from'),to=$('import-to'),person=$('import-person'),site=$('import-site');
+    let ready=false,busy=false;
+    const show=async ()=>{
+      if(!ready||busy||tick!==version)return;
+      busy=true;$('import-rows').replaceChildren();count.textContent='Loading…';
+      try{
+        const p_from=from.value,p_to=to.value,p_person=person.value||null,p_site=site.value||null;
+        mpDays(p_from,p_to);
+        const rows=await allPages(()=>client.rpc('get_imported_manpower_range',{p_from,p_to,p_person,p_site}));
+        if(tick!==version)return;
+        $('import-rows').replaceChildren(...rows.map(r=>{
+          const tr=node('tr');
+          tr.append(node('td',mpFormat(r.work_day)),node('td',r.employee),node('td',r.site_name));
+          return tr;
+        }));
+        count.textContent=rows.length?rows.length+' entries in this range.':'No entries match this date range and filters.';
+      }catch(e){if(tick===version)count.textContent=e instanceof Error?e.message:'Could not load the imported entries.';}
+      finally{busy=false;}
+    };
+    panel.hidden=false;
+    $('import-form').onsubmit=e=>{e.preventDefault();return show();};
+    panel.ontoggle=async ()=>{
+      if(!panel.open||ready||busy||tick!==version)return;
+      busy=true;info.textContent='Loading imported schedule…';
+      try{
+        const data=actual(await client.rpc('get_imported_manpower_summary'));
+        if(tick!==version)return;
+        if(!data.first_day){info.textContent='No schedule has been imported.';return;}
+        info.textContent=data.people.length+' people · '+data.entries+' entries · '+data.first_day+' to '+data.last_day;
+        person.replaceChildren(new Option('All employees',''),...data.people.map(p=>new Option(p.name,p.id)));
+        site.replaceChildren(new Option('All projects and statuses',''),...data.sites.map(p=>new Option(p.name,p.id)));
+        from.min=to.min=data.first_day;from.max=to.max=data.last_day;
+        from.value=today<data.first_day?data.first_day:today>data.last_day?mpPlus(data.last_day,-6):today;
+        if(from.value<data.first_day)from.value=data.first_day;
+        to.value=[mpPlus(from.value,6),data.last_day].sort()[0];
+        ready=true;
+      }catch{if(tick===version)info.textContent='Could not load the imported schedule.';}
+      finally{busy=false;}
+      if(ready)await show();
+    };
+  }
+
   async function showOwner(isOwner){
     $('title').textContent='Staff Schedule';
     const tick=version, today=mpToday();
@@ -138,6 +182,7 @@ async function startManpower(client) {
     $('employee-access').hidden=!isOwner;
     $('editor-access').hidden=!isOwner;
     if(isOwner){
+      setupImported(tick,today);
       const selected=$('editor-person'), enabled=$('editor-enabled'), editorsSet=new Set(editors);
       selected.replaceChildren(new Option('Select an account',''),...people.filter(p=>!p.is_owner&&['admin','supervisor'].includes(p.role)).map(p=>new Option(p.full_name||'Unnamed account',p.id)));
       selected.onchange=()=>{enabled.checked=editorsSet.has(selected.value);};

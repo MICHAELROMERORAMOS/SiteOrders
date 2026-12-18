@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./css/manpower.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./js/config.js?v=1"></script>
-  <script defer src="./js/manpower.js?v=4"></script>
+  <script defer src="./js/manpower.js?v=5"></script>
 </head>
 <body>
   <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Back to SiteOrders</a></header>
@@ -26,6 +26,19 @@
       <div class="mp-scroll"><table aria-label="Published project schedule"><thead><tr><th>Date</th><th>Employee</th><th>Site</th></tr></thead><tbody id="mp-view-rows"></tbody></table></div>
     </section>
     <section id="mp-owner" hidden>
+      <details class="mp-access" id="mp-imported" hidden><summary>Imported schedule</summary>
+        <p id="mp-import-info" class="mp-caption" aria-live="polite"></p>
+        <p class="mp-caption">Only the owner can view these records. Imported people are not linked to SiteOrders accounts.</p>
+        <form id="mp-import-form">
+          <label>From <input id="mp-import-from" type="date" required></label>
+          <label>To <input id="mp-import-to" type="date" required></label>
+          <label>Employee <select id="mp-import-person"></select></label>
+          <label>Project or status <select id="mp-import-site"></select></label>
+          <button type="submit">Show imported schedule</button>
+        </form>
+        <p id="mp-import-count" class="mp-caption" aria-live="polite"></p>
+        <div class="mp-scroll"><table aria-label="Imported personnel schedule"><thead><tr><th>Date</th><th>Employee</th><th>Project or status</th></tr></thead><tbody id="mp-import-rows"></tbody></table></div>
+      </details>
       <details class="mp-access" id="mp-editor-access" hidden><summary>Scheduling permissions</summary>
         <p class="mp-caption">Only the owner can grant or remove permission to change schedules.</p>
         <form id="mp-editor-form"><label>Admin or supervisor <select id="mp-editor-person" required></select></label><label class="mp-check"><input id="mp-editor-enabled" type="checkbox"> Can manage schedules</label><button type="submit">Save permission</button></form>

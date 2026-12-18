@@ -751,7 +751,7 @@ tr:hover td {
 :root[data-so-font="comfortable"]{font-size:17px}
 :root[data-so-font="large"]{font-size:19px}
 :root[data-so-font="extra"]{font-size:21px}
-:root[data-so-theme="midnight"],:root[data-so-theme="charcoal"]{
+:root[data-so-theme="midnight"],:root[data-so-theme="charcoal"],:root[data-so-theme="aubergine"]{
   color-scheme:dark;--bg:#101722;--bg2:#172130;--bg3:#1e2b3c;--bg4:#29384b;--border:#36465a;--border2:#526379;
   --text:#edf3fa;--text2:#ccd8e7;--text3:#aabbd0;--blue:#8ebeff;--green:#6ee7a1;--red:#ffa0a7;--yellow:#f6cb70;
   --blue-bg:rgba(96,165,250,.16);--green-bg:rgba(74,222,128,.14);--red-bg:rgba(248,113,113,.14);--yellow-bg:rgba(251,191,36,.14);
@@ -759,9 +759,9 @@ tr:hover td {
 }
 :root[data-so-theme="midnight"]{--accent:#78b3ff;--accent2:#99c7ff;--accent-bg:rgba(120,179,255,.15);--accent-border:rgba(120,179,255,.36)}
 :root[data-so-theme="charcoal"]{--bg:#171717;--bg2:#202020;--bg3:#292929;--bg4:#353535;--border:#444;--border2:#646464;--text:#f7f7f7;--text2:#ddd;--text3:#b8b8b8;--accent:#ffad70;--accent2:#ffc493;--accent-bg:rgba(255,173,112,.14);--accent-border:rgba(255,173,112,.4)}
-:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .btn-primary{color:#121820}
-:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) select.form-input{appearance:auto;background-image:none;padding-right:13px}
-:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .return-editor-body{background:var(--bg2)}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"],[data-so-theme="aubergine"]) .btn-primary{color:#121820}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"],[data-so-theme="aubergine"]) select.form-input{appearance:auto;background-image:none;padding-right:13px}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"],[data-so-theme="aubergine"]) .return-editor-body{background:var(--bg2)}
 .so-team-member{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px}
 
 /* Keep project actions visible when the font size or browser zoom increases. */
@@ -769,8 +769,8 @@ tr:hover td {
 #modal-project .modal-body{overflow-y:auto;min-height:0}
 #modal-project .modal-header,#modal-project .modal-footer{flex-shrink:0;background:var(--bg2)}
 #modal-project .modal-footer{flex-wrap:wrap}
-:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .search-input{color:var(--text);background:var(--bg3)}
-:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .form-input:focus,:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"]) .search-input:focus{box-shadow:0 0 0 3px var(--accent-bg)}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"],[data-so-theme="aubergine"]) .search-input{color:var(--text);background:var(--bg3)}
+:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"],[data-so-theme="aubergine"]) .form-input:focus,:root:is([data-so-theme="midnight"],[data-so-theme="charcoal"],[data-so-theme="aubergine"]) .search-input:focus{box-shadow:0 0 0 3px var(--accent-bg)}
 
 /* Account preferences belong to the signed-in user footer, not navigation. */
 .sidebar-profile-button{display:flex;align-items:center;gap:8px;flex:1;min-width:0;background:transparent;color:var(--text);border:1px solid transparent;border-radius:var(--radius);padding:5px;text-align:left;font:inherit;cursor:pointer}
@@ -834,3 +834,7 @@ tr:hover td {
 .so-export-checkbox{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer}
 .so-export-checkbox input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin-top:3px}
 .so-export-checkbox small{display:block;color:var(--text2);font-size:.75rem;margin-top:5px}
+
+:root[data-so-theme="light"]{--bg:#f8f8f8;--bg2:#fff;--bg3:#f1f1f1;--bg4:#e8ebee;--accent:#343942;--accent2:#292d33;--accent-bg:rgba(52,57,66,.10);--accent-border:rgba(52,57,66,.26)}
+:root[data-so-theme="teal"]{--accent:#14665e;--accent2:#0e514a;--accent-bg:rgba(20,102,94,.10);--accent-border:rgba(20,102,94,.28)}
+:root[data-so-theme="aubergine"]{--bg:#1c1425;--bg2:#2b2034;--bg3:#3d2c49;--bg4:#49325b;--border:#644f70;--border2:#766282;--text:#f4edf8;--text2:#e1d5e9;--text3:#cdbee0;--accent:#e1bdff;--accent2:#ebd5ff;--accent-bg:rgba(225,189,255,.16);--accent-border:rgba(225,189,255,.40)}

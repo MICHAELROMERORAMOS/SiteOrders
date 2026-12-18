@@ -1,6 +1,6 @@
 'use strict';
 // A separate, lazy-loaded register; never requests material line items for list pages.
-const SO_THEMES=Object.freeze({orange:'Smart Effects Orange',ocean:'Ocean Blue',forest:'Forest Green',violet:'Violet',slate:'Slate',midnight:'Midnight Blue (Dark)',charcoal:'Charcoal Orange (Dark)'});
+const SO_THEMES=Object.freeze({orange:'Smart Effects Orange',ocean:'Ocean Blue',forest:'Forest Green',violet:'Violet',slate:'Slate',midnight:'Midnight Blue (Dark)',charcoal:'Charcoal Orange (Dark)',light:'White (Light)',teal:'Teal',aubergine:'Aubergine (Dark)'});
 const SO_FONT_SIZES=Object.freeze({standard:'Standard',comfortable:'Comfortable (+6%)',large:'Large (+19%)',extra:'Extra large (+31%)'});
 const SO_DOC_PAGE_SIZE=25;
 let soDocOffset=0,soDocRequest=0;
@@ -32,6 +32,7 @@ async function saveMyAppearance(){
   currentProfile.document_theme=data.document_theme;
   currentProfile.document_font_size=data.document_font_size;
   applySavedAppearance();
+  try{localStorage.setItem('siteorders:theme-refresh:'+currentUser.id,String(Date.now()));}catch{}
   status.textContent='Profile saved.';
 }
 async function setUserDocumentAuthorization(userId,allowed){

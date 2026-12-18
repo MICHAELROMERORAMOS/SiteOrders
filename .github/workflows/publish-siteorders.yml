@@ -38,6 +38,7 @@ jobs:
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-import.js
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-contacts.js
           NODE_PATH=/tmp/workforce-ci/node_modules node tests/manpower-calendar.js
+          NODE_PATH=/tmp/workforce-ci/node_modules node tests/schedule-profile-themes.js
       - uses: actions/configure-pages@v5
       - name: Prepare static site
         run: |

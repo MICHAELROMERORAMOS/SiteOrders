@@ -50,13 +50,15 @@ function mpRosterRows(rows,person,site){
   return rows.filter(r=>(!person||r.person_key===person)&&(!site||r.site_key===site));
 }
 
+const mpThemeChoices=Object.freeze(["orange","ocean","forest","violet","slate","midnight","charcoal","light","teal","aubergine"]);
+function mpTheme(value){return mpThemeChoices.includes(value)?value:'orange';}
 async function startManpower(client) {
   const $ = id=>document.getElementById('mp-'+id);
   const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=value;return el;};
   const alertText=(message='')=>{$('message').textContent=message;};
   const actual=(response)=>{if(response.error) throw response.error;return response.data;};
   const key=(row)=>row.worker_id+'|'+row.work_day;
-  const activeProfile=async id=>actual(await client.from('profiles').select('id,status,role,is_owner').eq('id',id).maybeSingle());
+  const activeProfile=async id=>actual(await client.from('profiles').select('id,status,role,is_owner,document_theme').eq('id',id).maybeSingle());
   const owner=profile=>profile?.status==='activo' && profile.role==='admin' && profile.is_owner===true;
   const pageSize=500;
   async function allPages(query) {
@@ -73,6 +75,7 @@ async function startManpower(client) {
   client.auth.onAuthStateChange((event,session)=>{
     if (event==='SIGNED_OUT'||(signedId&&session?.user?.id&&session.user.id!==signedId)) {
       version++;
+      delete document.documentElement.dataset.soTheme;
       $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();$('import-rows').replaceChildren();$('import-calendar').replaceChildren();$('import-count').textContent='';$('import-person').replaceChildren();$('import-site').replaceChildren();$('import-phone').textContent='';
       alertText('Your session ended. Go back to SiteOrders to sign in.');
     }
@@ -365,6 +368,19 @@ async function startManpower(client) {
     const tick=version, profile=await activeProfile(signedId);
     if(tick!==version)return;
     if(profile?.status!=='activo'){alertText('Your account must be active to view the schedule.');return;}
+    document.documentElement.dataset.soTheme=mpTheme(profile.document_theme);
+    if(typeof window!=='undefined'){
+      const id=signedId;
+      const syncTheme=async ()=>{
+        if(tick!==version)return;
+        try{
+          const latest=await activeProfile(id);
+          if(tick===version&&latest?.status==='activo')document.documentElement.dataset.soTheme=mpTheme(latest.document_theme);
+        }catch{}
+      };
+      window.addEventListener('focus',syncTheme);
+      window.addEventListener('storage',e=>{if(e.key==='siteorders:theme-refresh:'+id)void syncTheme();});
+    }
     if(!owner(profile)){
       const mode=typeof client.rpc==='function'?await client.rpc('get_my_workforce_access'):{data:null};
       if(tick!==version)return;
@@ -383,4 +399,4 @@ if(typeof window!=='undefined') {
   if(window.supabase) startManpower(window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY));
   else document.getElementById('mp-message').textContent='Could not connect. Check your connection and reload.';
 }
-if(typeof module!=='undefined')module.exports={mpDate,mpPlus,mpDays,mpToday,mpMaps,mpPeriod,mpPeriodMove,mpRosterRows,startManpower};
+if(typeof module!=='undefined')module.exports={mpDate,mpPlus,mpDays,mpToday,mpMaps,mpPeriod,mpPeriodMove,mpRosterRows,startManpower,mpTheme,mpThemeChoices};

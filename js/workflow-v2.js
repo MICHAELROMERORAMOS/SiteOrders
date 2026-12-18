@@ -112,9 +112,11 @@ function setRoleUI(){
 
   if(myOrders)myOrders.style.display=isStoreRole()?'none':'';
   if(newOrder)newOrder.style.display=canCreateOrder()?'':'none';
-  if(materialReturns)materialReturns.style.display=canCreateOrder()?'':'none';
+  if(materialReturns)materialReturns.style.display=canAccessWorkflowPage('material-returns')?'':'none';
   const allocationNav=document.getElementById('nav-material-allocation');
-  if(allocationNav)allocationNav.style.display=canCreateOrder()?'':'none';
+  if(allocationNav)allocationNav.style.display=canAccessWorkflowPage('material-allocation')?'':'none';
+  const documentsNav=document.getElementById('nav-project-documents');
+  if(documentsNav)documentsNav.style.display=canAccessWorkflowPage('project-documents')?'':'none';
 
   if(managed){
     managed.style.display=canSeeManagedOrders()?'':'none';
@@ -215,6 +217,11 @@ function navigateTo(page){
   document.getElementById('top-title').textContent=title;
   document.getElementById('top-subtitle').textContent=sub;
 
+  if(typeof renderWorkforceProposals==='function'&&['pedidos','admin-pedidos'].includes(page))renderWorkforceProposals(page);
+  if(page==='nuevo-pedido'){
+    const orderButton=document.querySelector('[onclick="submitOrder()"]');
+    if(orderButton&&currentProfile?.workforceAccess==='materials')orderButton.textContent='Send for review';
+  }
   if(page==='dashboard')loadDashboard();
   else if(page==='pedidos')loadMyOrders();
   else if(page==='nuevo-pedido')initNewOrder();
@@ -497,7 +504,8 @@ async function loadRequestReceivers(selectedUserId=null){
 
 async function submitOrder(){
   if(!canCreateOrder()){alert('You are not authorized to issue documents.');return;}
-  if(!currentProfile.document_initials){alert('Configure your document identifier in My Profile first.');return;}
+  const reviewOnly=currentProfile.workforceAccess==='materials';
+  if(!reviewOnly&&!currentProfile.document_initials){alert('Configure your document identifier in My Profile first.');return;}
   if(isStoreRole())return alert('Store users cannot create material requests.');
   const projectId=Number(document.getElementById('order-project').value||0);
   const notes=document.getElementById('order-notes').value.trim();
@@ -518,7 +526,11 @@ async function submitOrder(){
   if(btn)btn.disabled=true;
   try{
     let result;
-    if(workflowEditingOrder){
+    if(reviewOnly){
+      result=await sb.rpc('submit_workforce_material_proposal',{
+        p_project_id:projectId,p_note:notes||null,p_urgency:urgency,p_needed_on:deliveryDate,p_items
+      });
+    }else if(workflowEditingOrder){
       result=await sb.rpc('update_material_request_v2',{
         p_order_id:workflowEditingOrder.order.id,p_project_id:projectId,p_requested_for:requestedFor,
         p_notes:notes||null,p_urgency:urgency,p_delivery_date:deliveryDate,p_items
@@ -533,7 +545,7 @@ async function submitOrder(){
     clearOrderDraft();
     resetNewOrderForm();
     workflowEditingOrder=null;
-    alert('Material Request saved successfully.');
+    alert(reviewOnly?'Sent for review. No document number was assigned.':'Material Request saved successfully.');
     navigateTo(isWorkerRole()?'pedidos':'admin-pedidos');
   }finally{
     if(btn)btn.disabled=false;

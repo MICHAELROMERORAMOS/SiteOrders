@@ -97,7 +97,7 @@ async function startManpower(client) {
     const tick=version, today=mpToday();
     $('from').value=today;$('to').value=mpPlus(today,6);
     const [people,projects]=await Promise.all([
-      allPages(()=>client.from('profiles').select('id,full_name').eq('status','activo').order('full_name').order('id')),
+      allPages(()=>client.from('profiles').select('id,full_name,role').eq('status','activo').order('full_name').order('id')),
       allPages(()=>client.from('proyectos').select('id,codigo,nombre').order('codigo').order('id'))
     ]);
     if(tick!==version)return;
@@ -109,6 +109,26 @@ async function startManpower(client) {
       label.append(check,node('span',p.full_name||'Usuario sin nombre'));return label;
     }));
     $('owner').hidden=false;
+    const accessPerson=$('access-person');
+    const accessMode=$('access-mode');
+    try {
+      const currentModes=actual(await client.rpc('get_workforce_access_for_owner'))||[];
+      const modes=new Map(currentModes.map(row=>[row.worker_id,row.access_mode]));
+      accessPerson.replaceChildren(new Option('Selecciona un empleado',''), ...people.filter(p=>['worker','encargado'].includes(p.role)).map(p=>new Option(p.full_name||'Usuario sin nombre',p.id)));
+      accessPerson.onchange=()=>{accessMode.value=modes.get(accessPerson.value)||'';};
+      $('access-form').onsubmit=async e=>{
+        e.preventDefault();
+        const person=accessPerson.value, mode=accessMode.value;
+        if(!person||!['schedule','materials'].includes(mode))return;
+        const button=e.currentTarget.querySelector('button');button.disabled=true;
+        try{
+          const newMode=actual(await client.rpc('set_workforce_access',{p_worker_id:person,p_materials:mode==='materials'}));
+          if(tick!==version)return;
+          modes.set(person,newMode);alertText('Permiso guardado para '+(peopleById.get(person)?.full_name||'el empleado')+'.');
+        }catch{alertText('No se pudo guardar el permiso.');}
+        finally{button.disabled=false;}
+      };
+    } catch { $('access-form').hidden=true; }
     let review=null, reviewVersion=0, busy=false;
     const selectedRange=()=>[$('from').value,$('to').value];
     const changed=()=>{review=null;reviewVersion++;$('publish').disabled=true;$('rows').replaceChildren();$('review').textContent='Actualiza la vista para revisar este período.';};
@@ -173,6 +193,11 @@ async function startManpower(client) {
     const tick=version, profile=await activeProfile(signedId);
     if(tick!==version)return;
     if(profile?.status!=='activo'){alertText('Tu cuenta debe estar activa para ver la programación.');return;}
+    if(!owner(profile)){
+      const mode=typeof client.rpc==='function'?await client.rpc('get_my_workforce_access'):{data:null};
+      if(tick!==version)return;
+      if(mode.data==='schedule')$('orders-link').hidden=true;
+    }
     await (owner(profile)?showOwner():showWorker());
   }catch{alertText('No se pudo cargar la programación. Vuelve a SiteOrders y comprueba tu sesión.');}
 }

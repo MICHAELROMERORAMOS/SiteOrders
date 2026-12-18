@@ -62,6 +62,15 @@ async function loadProfile(){
       showAuthMsg('error','Your account is pending admin approval.');
       return;
     }
+    const workforce=await sb.rpc('get_my_workforce_access');
+    if(currentUser?.id!==userId)return;
+    if(workforce.error && !['PGRST202','42883'].includes(workforce.error.code)){
+      showAuth();showAuthMsg('error','Could not verify access. Please sign in again.');return;
+    }
+    currentProfile.workforceAccess=workforce.data||null;
+    if(currentProfile.workforceAccess==='schedule'){
+      window.location.replace('./manpower.html');return;
+    }
     showApp();
   })();
 

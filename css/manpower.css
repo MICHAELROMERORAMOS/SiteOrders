@@ -12,3 +12,5 @@ button{cursor:pointer;font-weight:650}button:disabled{opacity:.55;cursor:default
 fieldset{width:100%;margin:0;border:1px solid var(--mp-line);min-width:0}.mp-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px;max-height:210px;overflow:auto}
 .mp-scroll{overflow:auto;max-width:100%}table{width:100%;min-width:530px;border-collapse:collapse;background:white}td,th{border:1px solid var(--mp-line);padding:9px 13px;text-align:left}th{background:#e8eef5}
 .mp-days{display:grid;gap:9px;margin-bottom:12px}.mp-day{background:white;border:1px solid var(--mp-line);border-radius:8px;padding:12px 14px}.mp-day h2,.mp-day p{margin:0 0 4px}.mp-day h2{font-size:1.02rem}.mp-day a{display:inline-block;margin-top:8px;color:var(--mp-accent);padding:6px 0}
+
+.mp-access{margin-bottom:16px;background:white;border:1px solid var(--mp-line);padding:12px;border-radius:8px}.mp-access summary{cursor:pointer;font-weight:650}.mp-access form{border:0;padding:8px 0}

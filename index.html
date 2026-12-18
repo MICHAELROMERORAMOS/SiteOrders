@@ -152,7 +152,7 @@
               <option value="delivered">Delivered</option>
             </select>
           </div>
-          <div class="card"><div id="orders-list"><div class="loading"><div class="spinner"></div> Loading...</div></div></div>
+          <div class="card"><div id="workforce-my-requests" hidden></div><div id="orders-list"><div class="loading"><div class="spinner"></div> Loading...</div></div></div>
         </div>
 
         <!-- NEW ORDER -->
@@ -396,7 +396,7 @@
             </select>
             <select class="form-input" style="width:160px" id="filter-all-project" onchange="filterAllOrders()"><option value="">All sites</option></select>
           </div>
-          <div class="card"><div id="all-orders-list"><div class="loading"><div class="spinner"></div> Loading...</div></div></div>
+          <div class="card"><div id="workforce-team-requests" hidden></div><div id="all-orders-list"><div class="loading"><div class="spinner"></div> Loading...</div></div></div>
         </div>
 
         <!-- ADMIN: MATERIAL CATALOGUE -->
@@ -690,7 +690,7 @@
 
 <script src="./js/config.js"></script>
 <script src="./js/state.js?v=2"></script>
-<script src="./js/core.js"></script>
+<script src="./js/core.js?v=2"></script>
 <script src="./js/settings.js?v=32"></script>
 <script src="./js/projects-data.js?v=36"></script>
 <script src="./js/auth.js"></script>
@@ -702,8 +702,9 @@
 <script src="./js/documents.js?v=48"></script>
 <script src="./js/workflow-legacy-bridge.js"></script>
 <script src="./js/ui.js?v=43"></script>
-<script src="./js/permissions.js?v=46"></script>
-<script src="./js/workflow-v2.js?v=49"></script>
+<script src="./js/permissions.js?v=52"></script>
+<script src="./js/workflow-v2.js?v=52"></script>
+<script src="./js/workforce-proposals.js?v=1"></script>
 <script src="./js/image-preview.js?v=1"></script>
 <script src="./js/new-order-pagination.js?v=1"></script>
 <script src="./js/order-item-preview.js?v=1"></script>
@@ -726,7 +727,7 @@
   <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeQuickMaterial()">Cancel</button><button type="button" id="so-qm-existing" class="btn btn-secondary" hidden onclick="useExistingQuickMaterial()">Use existing</button><button type="button" class="btn btn-primary" id="so-qm-save" onclick="saveQuickMaterial()">Create & Add</button></div>
  </div>
 </div>
-<script src="./js/quick-material.js?v=2"></script>
+<script src="./js/quick-material.js?v=3"></script>
 <script src="./js/fullscreen.js?v=1"></script>
 <script src="./js/bulk-materials.js?v=46"></script>
 <div class="modal-overlay" id="so-document-import-modal">

@@ -11,7 +11,7 @@ function isStoreRole(){return workflowRole()==='store';}
 function isAdminRole(){return workflowRole()==='admin';}
 function isOwnerAccount(){return isAdminRole() && currentProfile?.is_owner===true;}
 
-function canCreateOrder(){return currentProfile?.status==='activo' && (isAdminRole()||isSupervisorRole()||(isWorkerRole()&&currentProfile.document_authorized===true));}
+function canCreateOrder(){return currentProfile?.status==='activo' && (isAdminRole()||isSupervisorRole()||(isWorkerRole()&&(currentProfile.document_authorized===true||currentProfile.workforceAccess==='materials')));}
 function canSeeManagedOrders(){return isSupervisorRole()||isStoreRole()||isAdminRole();}
 function canManageInventory(){return isStoreRole()||isAdminRole();}
 function canManageUsers(){return isAdminRole();}
@@ -30,6 +30,7 @@ function canApproveOrder(order){
 }
 
 function canEditWorkflowOrder(order,hasDispatch=false){
+  if(currentProfile?.workforceAccess==='materials')return false;
   if(!canCreateOrder()||!order||hasDispatch||['completed','rejected'].includes(order.status))return false;
   if(isWorkerRole())return order.user_id===currentUser?.id && order.status==='pending';
   if(isSupervisorRole())return workflowProjectAllowed(order.project_id) && ['pending','approved'].includes(order.status);
@@ -55,6 +56,9 @@ function canConfirmReceipt(order){
 }
 
 function canAccessWorkflowPage(page){
+  if(currentProfile?.workforceAccess==='schedule')return false;
+  if(currentProfile?.workforceAccess==='materials'&&!['dashboard','materiales','pedidos','nuevo-pedido'].includes(page))return false;
+
   if(['dashboard','materiales'].includes(page))return true;
   if(page==='pedidos')return !isStoreRole();
   if(page==='nuevo-pedido')return canCreateOrder();

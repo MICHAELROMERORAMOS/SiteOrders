@@ -3,6 +3,7 @@ let quickMaterialContext=null,quickMaterialExisting=null;
 function normalizeQuickSku(value){return String(value??'').trim().toUpperCase();}
 function findQuickMaterial(sku){const normalized=normalizeQuickSku(sku);return normalized?allMaterials.find(m=>normalizeQuickSku(m.id_material)===normalized):undefined;}
 function openQuickMaterial(type){
+ if(currentProfile?.workforceAccess==='materials')return alert('Choose a material from the existing catalogue.');
  if(!canCreateOrder()||!['request','return','allocation'].includes(type))return;
  if(type==='return'&&(!mrIsDraft()||!mrCanEdit()))return;
  if(type==='allocation'&&!soAllocationAllowed(soAllocation.record))return;

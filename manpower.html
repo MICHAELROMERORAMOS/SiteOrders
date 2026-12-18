@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Programación · SiteOrders</title>
-  <link rel="stylesheet" href="./css/manpower.css">
+  <link rel="stylesheet" href="./css/manpower.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./js/config.js?v=1"></script>
-  <script defer src="./js/manpower.js?v=1"></script>
+  <script defer src="./js/manpower.js?v=2"></script>
 </head>
 <body>
-  <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a href="./index.html">Volver a SiteOrders</a></header>
+  <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Volver a SiteOrders</a></header>
   <main>
     <h1 id="mp-title">Programación</h1>
     <p id="mp-message" role="status" aria-live="polite">Comprobando tu sesión…</p>
@@ -20,6 +20,14 @@
       <button id="mp-more" type="button" hidden>Ver más días</button>
     </section>
     <section id="mp-owner" hidden>
+      <details class="mp-access"><summary>Acceso de empleados</summary>
+        <p class="mp-caption">Elige una cuenta de trabajador. Solo programación abre directamente su horario. Programación y materiales añade el catálogo y el envío de solicitudes para revisión.</p>
+        <form id="mp-access-form">
+          <label>Empleado <select id="mp-access-person" required></select></label>
+          <label>Permiso <select id="mp-access-mode" required><option value="">Sin cambio</option><option value="schedule">Solo programación</option><option value="materials">Programación y materiales</option></select></label>
+          <button type="submit">Guardar acceso</button>
+        </form>
+      </details>
       <p class="mp-caption">Guarda cambios como borrador. El equipo solo los verá cuando publiques.</p>
       <form id="mp-form">
         <label>Desde <input id="mp-from" type="date" required></label>

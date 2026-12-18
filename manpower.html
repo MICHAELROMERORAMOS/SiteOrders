@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Programación · SiteOrders</title>
+  <link rel="stylesheet" href="./css/manpower.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="./js/config.js?v=1"></script>
+  <script defer src="./js/manpower.js?v=1"></script>
+</head>
+<body>
+  <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a href="./index.html">Volver a SiteOrders</a></header>
+  <main>
+    <h1 id="mp-title">Programación</h1>
+    <p id="mp-message" role="status" aria-live="polite">Comprobando tu sesión…</p>
+    <section id="mp-worker" hidden>
+      <p class="mp-caption" id="mp-period"></p>
+      <div id="mp-days" class="mp-days"></div>
+      <button id="mp-more" type="button" hidden>Ver más días</button>
+    </section>
+    <section id="mp-owner" hidden>
+      <p class="mp-caption">Guarda cambios como borrador. El equipo solo los verá cuando publiques.</p>
+      <form id="mp-form">
+        <label>Desde <input id="mp-from" type="date" required></label>
+        <label>Hasta <input id="mp-to" type="date" required></label>
+        <label class="mp-check"><input id="mp-weekdays" type="checkbox" checked> Solo lunes a viernes</label>
+        <label>Obra <select id="mp-project" required></select></label>
+        <fieldset><legend>Personal con cuenta activa</legend><div id="mp-people" class="mp-people"></div></fieldset>
+        <button type="submit">Guardar borrador</button>
+        <button type="button" id="mp-refresh">Ver el período</button>
+        <button type="button" id="mp-publish" class="mp-primary" disabled>Publicar programación</button>
+      </form>
+      <p id="mp-review" class="mp-caption"></p>
+      <div class="mp-scroll"><table aria-label="Programación por empleado"><thead><tr><th>Fecha</th><th>Persona</th><th>Obra publicada</th><th>Borrador</th></tr></thead><tbody id="mp-rows"></tbody></table></div>
+    </section>
+  </main>
+</body>
+</html>

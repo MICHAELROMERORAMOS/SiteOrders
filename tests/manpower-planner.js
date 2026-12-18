@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {mpDate,mpPlus,mpDays,mpToday,mpMaps}=require('../js/manpower');
+assert.equal(mpToday(new Date('2026-12-17T23:10:00Z')),'2026-12-18');
+assert.equal(mpPlus('2026-12-31',1),'2027-01-01');
+assert.deepEqual(mpDays('2026-12-18','2026-12-21',true),['2026-12-18','2026-12-21']);
+assert.throws(()=>mpDays('2026-12-19','2026-12-18'));
+assert.throws(()=>mpDate('2026-02-30'));
+assert.throws(()=>mpDays('2026-12-01','2027-01-01'));
+assert.equal(mpMaps('  '),null);
+const map=new URL(mpMaps('Calle & sitio de prueba'));
+assert.equal(map.origin,'https://www.google.com');
+assert.equal(map.searchParams.get('query'),'Calle & sitio de prueba');
+assert.match(fs.readFileSync('index.html','utf8'),/href="\.\/manpower\.html" target="_blank" rel="noopener"/);
+assert.doesNotMatch(fs.readFileSync('manpower.html','utf8'),/localStorage|A[a-z]+ Johny|Caramuscio/i);
+console.log('Manpower date ranges, Malta time, map link and separate window passed.');

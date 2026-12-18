@@ -116,3 +116,11 @@ All six MR/MA/Return Excel/PDF export buttons open a per-export checkbox, unchec
 ## Material Catalogue (no live balances)
 
 SiteOrders records quantities on material documents, not physical stock movements. The catalogue shows product data and optional notes/images; catalogue Excel imports ignore any legacy balance fields and preserve existing balances. This is a frontend-only release.
+
+## Programación del personal (rama de prueba)
+
+El botón **Schedule** de la barra superior abre `manpower.html` en otra pestaña. Reutiliza la sesión de SiteOrders en el mismo sitio. La cuenta propietaria prepara asignaciones por rango y publica los cambios; el personal con una cuenta activa ve solo sus propias asignaciones publicadas y el enlace de Maps cuando la obra tiene dirección. Guardar o retirar una asignación en borrador no cambia lo que ve el personal hasta publicar el período. No notifica ni invita a empleados automáticamente.
+
+`database/manpower-planner.sql` es un cambio aditivo, no aplicado a producción por esta rama. Antes de activar la ventana, probar la migración en una base no productiva con el esquema actual de SiteOrders, comprobar perfiles y permisos con dos cuentas de prueba y verificar en un teléfono. Crear o aprobar cuentas de empleados solo al autorizar el lanzamiento. No incorporar el HTML de trabajo original al repositorio: contiene el calendario y nombres reales. Las direcciones se toman de Sites al publicar; los pedidos, stock y datos históricos no se modifican.
+
+Pruebas: `node tests/manpower-planner.js`; para verificar aislamiento en una base efímera, instalar `@electric-sql/pglite@0.3.15` fuera del repositorio y ejecutar `PGLITE_PATH=/ruta/al/modulo node tests/manpower-rls.js`.

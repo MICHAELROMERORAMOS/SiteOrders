@@ -1,0 +1,54 @@
+'use strict';
+// Run with PGLITE_PATH pointing to @electric-sql/pglite in an isolated test environment.
+const {PGlite}=require(process.env.PGLITE_PATH || '@electric-sql/pglite');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const ids={owner:'00000000-0000-0000-0000-000000000001',a:'00000000-0000-0000-0000-000000000002',b:'00000000-0000-0000-0000-000000000003',pending:'00000000-0000-0000-0000-000000000004'};
+(async()=>{
+  const db=new PGlite();
+  await db.exec(`create role anon; create role authenticated; create schema auth;
+    grant usage on schema auth to anon,authenticated;
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    create table public.profiles(id uuid primary key,status text,role text,is_owner boolean);
+    create table public.proyectos(id integer primary key,codigo text,nombre text,direccion text);
+    grant select on public.profiles,public.proyectos to authenticated;
+    alter table public.profiles enable row level security;
+    create policy test_profile_self_or_owner on public.profiles for select to authenticated using (id=auth.uid() or auth.uid()='${ids.owner}');
+    insert into profiles values ('${ids.owner}','activo','admin',true), ('${ids.a}','activo','encargado',false), ('${ids.b}','activo','encargado',false), ('${ids.pending}','pendiente','encargado',false);
+    insert into proyectos values (1,'TEST-01','Synthetic site A','Test street A'),(2,'TEST-02','Synthetic site B','Test street B');`);
+  await db.exec(fs.readFileSync('database/manpower-planner.sql','utf8'));
+  const as=async (id,role='authenticated')=>db.exec(`reset role; set role ${role}; select set_config('request.jwt.claim.sub','${id}',false);`);
+  const rows=async sql=>(await db.query(sql)).rows;
+  await as(ids.owner);
+  await db.exec(`insert into manpower_draft values ('${ids.a}','2027-01-04',1),('${ids.b}','2027-01-04',2),('${ids.pending}','2027-01-04',2)`);
+  await as(ids.a);
+  assert.deepEqual(await rows('select * from manpower_draft'),[]);
+  assert.deepEqual(await rows('select * from manpower_published'),[]);
+  await assert.rejects(rows("select publish_manpower_range('2027-01-04','2027-01-04')"),/Only the SiteOrders owner/);
+  await assert.rejects(db.exec(`insert into manpower_published(worker_id,work_day,project_name) values ('${ids.a}','2027-01-04','Bad')`),/row-level security/);
+  await as(ids.owner);
+  assert.deepEqual(await rows("select publish_manpower_range('2027-01-04','2027-01-04') as count"),[{count:3}]);
+  await as(ids.a);
+  assert.deepEqual(await rows('select project_name,site_address from manpower_published'),[{project_name:'Synthetic site A',site_address:'Test street A'}]);
+  assert.deepEqual(await rows(`select * from manpower_published where worker_id='${ids.b}'`),[]);
+  assert.deepEqual(await rows("update manpower_published set project_name='Bad' returning *"),[]);
+  await as(ids.b);
+  assert.deepEqual(await rows('select project_name from manpower_published'),[{project_name:'Synthetic site B'}]);
+  await as(ids.pending);
+  assert.deepEqual(await rows('select * from manpower_published'),[]);
+  await as('','anon');
+  await assert.rejects(rows('select * from manpower_published'),/permission denied/);
+  await as(ids.owner);
+  await db.exec(`insert into manpower_draft values ('${ids.a}','2027-01-04',null)`);
+  await as(ids.a);
+  assert.equal((await rows('select * from manpower_published')).length,1);
+  await as(ids.owner);
+  await rows("select publish_manpower_range('2027-01-04','2027-01-04')");
+  await as(ids.a);
+  assert.deepEqual(await rows('select * from manpower_published'),[]);
+  await as(ids.b);
+  assert.equal((await rows('select * from manpower_published')).length,1);
+  await db.close();
+  console.log('Manpower RLS: draft isolation, self-only reads, write denial, publish, and cancellation passed.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

@@ -38,5 +38,5 @@ else if(soSidebarMedia.addListener)soSidebarMedia.addListener(closeSidebar);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&soSidebarMedia.matches&&document.getElementById('app-sidebar').classList.contains('open')){closeSidebar();document.getElementById('hamburger-btn').focus();}});
 syncSidebarState();
 const soSidebarButton=document.getElementById('hamburger-btn');
-if(soSidebarButton)window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>soSidebarButton.classList.add('so-sidebar-motion')));
+if(soSidebarButton&&typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>soSidebarButton.classList.add('so-sidebar-motion')));
 document.addEventListener('click',e=>{if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('open');});

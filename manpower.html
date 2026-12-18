@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./css/manpower.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./js/config.js?v=1"></script>
-  <script defer src="./js/manpower.js?v=3"></script>
+  <script defer src="./js/manpower.js?v=4"></script>
 </head>
 <body>
   <header class="mp-header"><div><strong>SiteOrders</strong><span> / Smart Effects</span></div><a id="mp-orders-link" href="./index.html">Back to SiteOrders</a></header>
@@ -19,8 +19,18 @@
       <div id="mp-days" class="mp-days"></div>
       <button id="mp-more" type="button" hidden>Show more days</button>
     </section>
+    <section id="mp-viewer" hidden>
+      <p class="mp-caption">Published schedule for your assigned projects. Read only.</p>
+      <form id="mp-view-form"><label>From <input id="mp-view-from" type="date" required></label><label>To <input id="mp-view-to" type="date" required></label><button type="submit">Show schedule</button></form>
+      <p id="mp-view-count" class="mp-caption" aria-live="polite"></p>
+      <div class="mp-scroll"><table aria-label="Published project schedule"><thead><tr><th>Date</th><th>Employee</th><th>Site</th></tr></thead><tbody id="mp-view-rows"></tbody></table></div>
+    </section>
     <section id="mp-owner" hidden>
-      <details class="mp-access"><summary>Employee access</summary>
+      <details class="mp-access" id="mp-editor-access" hidden><summary>Scheduling permissions</summary>
+        <p class="mp-caption">Only the owner can grant or remove permission to change schedules.</p>
+        <form id="mp-editor-form"><label>Admin or supervisor <select id="mp-editor-person" required></select></label><label class="mp-check"><input id="mp-editor-enabled" type="checkbox"> Can manage schedules</label><button type="submit">Save permission</button></form>
+      </details>
+      <details class="mp-access" id="mp-employee-access"><summary>Employee access</summary>
         <p class="mp-caption">Choose an employee. Schedule only opens their own schedule directly. Schedule and Materials also lets them browse the catalogue and submit requests for review.</p>
         <form id="mp-access-form">
           <label>Employee <select id="mp-access-person" required></select></label>

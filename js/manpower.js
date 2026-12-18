@@ -54,7 +54,7 @@ async function startManpower(client) {
   client.auth.onAuthStateChange((event,session)=>{
     if (event==='SIGNED_OUT'||(signedId&&session?.user?.id&&session.user.id!==signedId)) {
       version++;
-      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();
+      $('worker').hidden=true;$('days').replaceChildren();$('owner').hidden=true;$('rows').replaceChildren();$('viewer').hidden=true;$('view-rows').replaceChildren();
       alertText('Your session ended. Go back to SiteOrders to sign in.');
     }
   });
@@ -92,14 +92,40 @@ async function startManpower(client) {
     if(tick===version)alertText();
   }
 
-  async function showOwner(){
+  async function showViewer(){
+    $('title').textContent='Staff Schedule';
+    const tick=version, today=mpToday();
+    let request=0;
+    $('view-from').value=today;$('view-to').value=mpPlus(today,6);
+    $('viewer').hidden=false;
+    const load=async ()=>{
+      const n=++request;
+      $('view-rows').replaceChildren();$('view-count').textContent='';
+      try{
+        const from=$('view-from').value,to=$('view-to').value;
+        mpDays(from,to);
+        const rows=await allPages(()=>client.rpc('get_staff_published_schedule',{p_from:from,p_to:to}));
+        if(tick!==version||n!==request)return;
+        $('view-rows').replaceChildren(...rows.map(r=>{
+          const tr=node('tr');
+          tr.append(node('td',mpFormat(r.work_day)),node('td',r.full_name||'Unnamed employee'),
+            node('td',[r.project_code,r.project_name].filter(Boolean).join(' · ')));
+          return tr;
+        }));
+        $('view-count').textContent=rows.length?rows.length+' published assignments.':'No published assignments for your projects in this range.';
+        alertText();
+      }catch(error){if(tick===version&&n===request)alertText(error instanceof Error?error.message:'Could not load the published schedule.');}
+    };
+    $('view-form').onsubmit=e=>{e.preventDefault();return load();};
+    await load();
+  }
+
+  async function showOwner(isOwner){
     $('title').textContent='Staff Schedule';
     const tick=version, today=mpToday();
     $('from').value=today;$('to').value=mpPlus(today,6);
-    const [people,projects]=await Promise.all([
-      allPages(()=>client.from('profiles').select('id,full_name,role').eq('status','activo').order('full_name').order('id')),
-      allPages(()=>client.from('proyectos').select('id,codigo,nombre').order('codigo').order('id'))
-    ]);
+    const setup=actual(await client.rpc('get_staff_schedule_setup'));
+    const {people,projects,editors}=setup;
     if(tick!==version)return;
     const peopleById=new Map(people.map(p=>[p.id,p]));
     const projectById=new Map(projects.map(p=>[String(p.id),p]));
@@ -109,9 +135,29 @@ async function startManpower(client) {
       label.append(check,node('span',p.full_name||'Unnamed employee'));return label;
     }));
     $('owner').hidden=false;
+    $('employee-access').hidden=!isOwner;
+    $('editor-access').hidden=!isOwner;
+    if(isOwner){
+      const selected=$('editor-person'), enabled=$('editor-enabled'), editorsSet=new Set(editors);
+      selected.replaceChildren(new Option('Select an account',''),...people.filter(p=>!p.is_owner&&['admin','supervisor'].includes(p.role)).map(p=>new Option(p.full_name||'Unnamed account',p.id)));
+      selected.onchange=()=>{enabled.checked=editorsSet.has(selected.value);};
+      $('editor-form').onsubmit=async e=>{
+        e.preventDefault();
+        const id=selected.value, value=enabled.checked, button=e.currentTarget.querySelector('button');
+        if(!id)return;
+        button.disabled=true;
+        try{
+          actual(await client.rpc('set_staff_schedule_editor',{p_user_id:id,p_enabled:value}));
+          if(tick!==version)return;
+          if(value)editorsSet.add(id);else editorsSet.delete(id);
+          alertText('Scheduling permission saved.');
+        }catch{alertText('Could not save scheduling permission.');}
+        finally{button.disabled=false;}
+      };
+    }
     const accessPerson=$('access-person');
     const accessMode=$('access-mode');
-    try {
+    if(isOwner) try {
       const currentModes=actual(await client.rpc('get_workforce_access_for_owner'))||[];
       const modes=new Map(currentModes.map(row=>[row.worker_id,row.access_mode]));
       accessPerson.replaceChildren(new Option('Select an employee',''), ...people.filter(p=>['worker','encargado'].includes(p.role)).map(p=>new Option(p.full_name||'Unnamed employee',p.id)));
@@ -140,7 +186,7 @@ async function startManpower(client) {
       const period=(name,columns)=>()=>client.from(name).select(columns).gte('work_day',from).lte('work_day',to).order('work_day').order('worker_id');
       const [drafts,live]=await Promise.all([
         allPages(period('manpower_draft','worker_id,work_day,project_id')),
-        allPages(period('manpower_published','worker_id,work_day,project_code,project_name'))
+        allPages(()=>client.rpc('get_staff_published_schedule',{p_from:from,p_to:to}))
       ]);
       if(tick!==version||n!==reviewVersion)return;
       const draftByKey=new Map(drafts.map(r=>[key(r),r])), liveByKey=new Map(live.map(r=>[key(r),r]));
@@ -198,7 +244,12 @@ async function startManpower(client) {
       if(tick!==version)return;
       if(mode.data==='schedule')$('orders-link').hidden=true;
     }
-    await (owner(profile)?showOwner():showWorker());
+    if(!['admin','supervisor'].includes(profile.role)){await showWorker();return;}
+    const staffRole=actual(await client.rpc('get_staff_schedule_role'));
+    if(tick!==version)return;
+    if(staffRole==='owner'||staffRole==='editor')await showOwner(staffRole==='owner');
+    else if(staffRole==='viewer')await showViewer();
+    else await showWorker();
   }catch{alertText('Could not load the schedule. Go back to SiteOrders and check your session.');}
 }
 
